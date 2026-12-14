@@ -42,3 +42,15 @@ body.pg-pompeu .plat-sw, body.pg-pompeu #taxToggle{display:none}
 /* área das abas do app antigo dentro da casca */
 #page-pompeu{padding-top:4px}
 #page-funil table.dt td.dim{white-space:nowrap; text-overflow:ellipsis}
+.week-sel{appearance:auto; cursor:pointer; max-width:220px; font-weight:600}
+.week-sel.on{border-color:var(--accent-blue); color:var(--accent-blue)}
+.pace{display:inline-block; font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:999px; font-variant-numeric:tabular-nums}
+.pace.ok{background:rgba(27,175,122,.16); color:var(--good)}
+.pace.warn{background:rgba(232,164,0,.16); color:#B98200}
+:root[data-theme="dark"] .pace.warn{color:#F5C451}
+.pace.bad{background:rgba(227,73,72,.15); color:var(--bad)}
+.pace.prog{background:rgba(59,91,219,.12); color:var(--accent-blue)}
+.pace.off{color:var(--muted)}
+@media (max-width:1760px){ .topbar .updated{display:none} }
+.topbar{flex-wrap:nowrap} .topbar .ptitle{flex:0 0 auto}
+@media (max-width:1280px){ .topbar{flex-wrap:wrap} }

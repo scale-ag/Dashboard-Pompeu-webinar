@@ -6,9 +6,9 @@
 <title>Funil de Terça · Webinar Pompeu</title>
 <script>try{if(localStorage.getItem('dm_theme')==='light')document.documentElement.removeAttribute('data-theme')}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="hm.css?t=20261214d">
-<link rel="stylesheet" href="pompeu.css?t=20261214d">
-<link rel="stylesheet" href="funil.css?t=20261214d">
+<link rel="stylesheet" href="hm.css?t=20261214e">
+<link rel="stylesheet" href="pompeu.css?t=20261214e">
+<link rel="stylesheet" href="funil.css?t=20261214e">
 </head>
 <body>
 <input type="checkbox" id="navToggle">
@@ -51,11 +51,12 @@
           </div>
         </div>
       </div>
+      <select class="btn week-sel" id="weekSel" title="Filtrar por semana do webinar (quarta → terça)"></select>
       <div class="plat-sw" id="platSw"></div>
       <button class="btn" id="clearBtn">Remover Filtros</button>
       <div class="sep"></div>
-      <div class="tax-toggle on" id="taxToggle"><div class="toggle-track"><div class="toggle-thumb"></div></div><span class="toggle-label">Imposto Meta ×1,1385</span></div>
-      <button class="btn" id="themeBtn" title="Alternar tema claro/escuro">◐ Tema</button>
+      <div class="tax-toggle on" id="taxToggle"><div class="toggle-track"><div class="toggle-thumb"></div></div><span class="toggle-label">Imposto Meta</span></div>
+      <button class="btn" id="themeBtn" title="Alternar tema claro/escuro">◐</button>
       <div class="spacer"></div>
       <div class="updated" id="updated"></div>
       <button class="btn primary" id="refreshBtn"><span class="spin">↻</span> Atualizar Dados</button>
@@ -70,13 +71,13 @@
         <h2 class="sec-title">Funil &amp; combinação diária</h2>
         <div class="grid funnel-grid">
           <div class="card"><div class="funnel" id="fFunnel"></div>
-            <p class="note"><b>Funil de terça (LIVE YOUTUBE)</b>, Google + Meta. Meta com imposto ×1,1385 (toggle no topo). <b>Visitas</b> = Meta LPV + Google cliques. <b>Lead A</b> = estimado pela fração de A entre quem respondeu a pesquisa. Vendas/Faturamento = FDI atribuído ao lead (e-mail). Variação vs período anterior de mesmo tamanho.</p>
+            <p class="note"><b>Funil de captação de terça (LIVE YOUTUBE)</b>, Google + Meta. Meta com imposto ×1,1385 (toggle no topo). <b>Visitas</b> = Meta LPV + Google cliques. <b>Conv. página</b> = Leads ÷ Visitas. Variação vs período anterior de mesmo tamanho.</p>
           </div>
           <div class="panel">
-            <div class="panel-chart"><h3>Combinação diária</h3><p class="hint">Leads (barras: Google + Meta) · Gasto (vermelha) · CPL e CPL A (eixo próprio).</p><div class="chart-box"><canvas id="fCombo"></canvas></div></div>
+            <div class="panel-chart"><h3>Combinação diária</h3><p class="hint">Leads (barras: Google + Meta) · Gasto real (vermelha) × plano do dia (tracejada) · CPL (eixo próprio).</p><div class="chart-box"><canvas id="fCombo"></canvas></div></div>
             <div class="tbl-wrap tbl-normal"><table class="dt" id="fDaily"></table></div>
-            <p class="note" style="padding:10px 15px 12px">Heatmap por coluna (custo em vermelho, volume/taxa em verde, ROAS em amarelo) · último dia no topo · <b>clique numa data para filtrar a aba inteira</b> (Ctrl = várias).</p>
-            <div class="hfunnel-wrap"><h3>Funil de captação · do anúncio à venda</h3><p class="hint">Quantas pessoas chegam em cada etapa e a taxa de passagem vinda da etapa anterior.</p><div class="hfunnel-scroll"><div class="hfunnel" id="fHFunnel"></div></div></div>
+            <p class="note" style="padding:10px 15px 12px">Heatmap por coluna (custo em vermelho, volume/taxa em verde) · plano do dia e % da meta da semana ao lado do gasto · último dia no topo · <b>clique numa data para filtrar a aba inteira</b> (Ctrl = várias).</p>
+            <div class="hfunnel-wrap"><h3>Funil de captação · do anúncio ao lead</h3><p class="hint">Quantas pessoas chegam em cada etapa e a taxa de passagem vinda da etapa anterior.</p><div class="hfunnel-scroll"><div class="hfunnel" id="fHFunnel"></div></div></div>
           </div>
         </div>
 
@@ -87,8 +88,8 @@
         <div class="funnel-charts">
           <div class="card"><h3>CPM e CTR por dia</h3><p class="hint">CPM (R$, esq.) · CTR (%, dir.)</p><div class="chart-box chart-sm"><canvas id="fCpmCtr"></canvas></div></div>
           <div class="card"><h3>CPL por dia · Google × Meta</h3><p class="hint">Custo por lead de cada plataforma</p><div class="chart-box chart-sm"><canvas id="fCplPlat"></canvas></div></div>
-          <div class="card"><h3>Conversão de página e % Lead A por dia</h3><p class="hint">Conv. página = Leads ÷ Visitas · % A = Lead A ÷ Leads</p><div class="chart-box chart-sm"><canvas id="fConv"></canvas></div></div>
-          <div class="card"><h3>CPL A e Taxa de resposta por dia</h3><p class="hint">CPL A (R$, esq.) · Taxa de resposta da pesquisa (%, dir.)</p><div class="chart-box chart-sm"><canvas id="fCplA"></canvas></div></div>
+          <div class="card"><h3>Conversão de página por dia</h3><p class="hint">Leads ÷ Visitas · Google × Meta</p><div class="chart-box chart-sm"><canvas id="fConv"></canvas></div></div>
+          <div class="card"><h3>Investimento real × plano por dia</h3><p class="hint">Linha cheia = gasto real · tracejada = plano do metas.js (Meta c/ imposto)</p><div class="chart-box chart-sm"><canvas id="fCplA"></canvas></div></div>
         </div>
 
         <h2 class="sec-title">Otimização · Campanha → Conjunto → Anúncio</h2>
@@ -121,8 +122,8 @@
 </div>
 
 <script src="data.js?t=202612140712"></script>
-<script src="metas.js?t=20261214d"></script>
-<script src="app.js?t=20261214d"></script>
-<script src="funil.js?t=20261214d"></script>
+<script src="metas.js?t=20261214e"></script>
+<script src="app.js?t=20261214e"></script>
+<script src="funil.js?t=20261214e"></script>
 </body>
 </html>
