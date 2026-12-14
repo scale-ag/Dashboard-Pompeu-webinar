@@ -1,0 +1,593 @@
+/* =====================================================================
+   Funil Terça (LIVE YOUTUBE) · casca padrão Scale (mesmo motor visual da
+   dash do Hermann): menu lateral, topbar fixa com período, heatmaps,
+   seleção de campanha/conjunto/anúncio que filtra a ABA INTEIRA.
+   Dados: window.POMPEU.live.grain (1 linha = dia × plataforma × anúncio).
+   Meta já vem com imposto ×1,1385 no build; o toggle do topo tira.
+   As abas Metas & Plano, Entrada nos Grupos e Visão das Páginas são
+   renderizadas pelo app.js (POMPEU_APP.show) dentro de #pompeuRoot.
+===================================================================== */
+(function(){
+'use strict';
+const D=window.POMPEU||{}, LIVE=D.live||{grain:[]}, GRAIN=LIVE.grain||[], NM=D.names||{c:[],s:[],a:[]};
+const TAX=D.taxMultiplier||1.1385;
+const METAS=(window.METAS_TERCA||[]).slice();
+
+/* ---------------- format ---------------- */
+const nf0=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
+const nf1=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const nf2=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ok=v=>v!=null&&isFinite(v);
+const brl=v=>!ok(v)?'-':'R$ '+nf2.format(v);
+const brl0=v=>!ok(v)?'-':'R$ '+nf0.format(v);
+const pct=v=>!ok(v)?'-':nf2.format(v*100)+'%';
+const pct1=v=>!ok(v)?'-':nf1.format(v*100)+'%';
+const intf=v=>!ok(v)?'-':nf0.format(v);
+const numf=v=>!ok(v)?'-':nf1.format(v);
+const roasf=v=>!ok(v)?'-':nf2.format(v)+'x';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>(s==null?'':String(s)).normalize('NFKD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();
+const brdate=d=>{ if(!d) return '-'; const p=d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
+const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const weekday=d=>{ const dt=new Date(d+'T00:00:00'); return isNaN(dt)?'':WD[dt.getDay()]; };
+function pad(n){return String(n).padStart(2,'0');}
+function dstr(dt){return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());}
+function addDays(s,n){const dt=new Date(s+'T00:00:00');dt.setDate(dt.getDate()+n);return dstr(dt);}
+const ndays=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000)+1;
+
+/* ---------------- dados ---------------- */
+let DMIN=null, DMAX=null;
+GRAIN.forEach(r=>{ if(!r.d) return; if(!DMIN||r.d<DMIN) DMIN=r.d; if(!DMAX||r.d>DMAX) DMAX=r.d; });
+const TODAY=DMAX||dstr(new Date());
+const nameC=i=>NM.c[i]||('#'+i), nameS=i=>NM.s[i]||('#'+i), nameA=i=>NM.a[i]||('#'+i);
+/* semana do webinar: quarta → terça */
+function weekStart(ds){ const dt=new Date(ds+'T00:00:00'); const back=(dt.getDay()-3+7)%7; return addDays(ds,-back); }
+
+/* ---------------- STATE ---------------- */
+const STATE={
+  page:'funil', from:null, to:null, preset:'semana', tax:true, plat:'all',
+  selDays:new Set(), selC:new Set(), selA:new Set(), selAd:new Set(),
+  sort:{}, colw:JSON.parse(localStorage.getItem('pf_colw')||'{}'),
+};
+function dateActive(d){
+  if(!d) return false;
+  if(STATE.selDays.size) return STATE.selDays.has(d);
+  return (!STATE.from||d>=STATE.from)&&(!STATE.to||d<=STATE.to);
+}
+const inRange=(d,a,b)=>d&&d>=a&&d<=b;
+const platOk=r=>STATE.plat==='all'||r.p===STATE.plat;
+/* ex = dimensão que NÃO filtra (a própria tabela continua mostrando todas as opções) */
+function scope(ex, rows){
+  let f=(rows||GRAIN).filter(platOk);
+  if(ex!=='C'&&STATE.selC.size) f=f.filter(r=>STATE.selC.has(String(r.c)));
+  if(ex!=='A'&&STATE.selA.size) f=f.filter(r=>STATE.selA.has(String(r.s)));
+  if(ex!=='D'&&STATE.selAd.size) f=f.filter(r=>STATE.selAd.has(String(r.a)));
+  return f;
+}
+const active=ex=>scope(ex).filter(r=>dateActive(r.d));
+
+/* ---------------- agregação ---------------- */
+function newB(){return {spG:0,spM:0,im:0,ck:0,lp:0,vis:0,ld:0,ldG:0,ldM:0,la:0,lb:0,lc:0,rs:0,sales:0,rev:0,n:0};}
+function add(a,r){
+  if(r.p==='m'){ a.spM+=r.sp||0; a.ldM+=r.ld||0; a.vis+=r.lp||0; }
+  else { a.spG+=r.sp||0; a.ldG+=r.ld||0; a.vis+=r.ck||0; }
+  a.im+=r.im||0; a.ck+=r.ck||0; a.lp+=r.lp||0; a.ld+=r.ld||0;
+  a.la+=r.la||0; a.lb+=r.lb||0; a.lc+=r.lc||0; a.rs+=r.rs||0; a.sales+=r.sales||0; a.rev+=r.rev||0; a.n++;
+  return a;
+}
+const mf=()=>STATE.tax?1:1/TAX;              /* Meta: dado já com imposto */
+function derive(a){
+  const g=a.spG+a.spM*mf(), gG=a.spG, gM=a.spM*mf();
+  const sc=a.la+a.lb+a.lc, fa=sc?a.la/sc:null, estA=fa!=null?a.ld*fa:null;
+  return {gasto:g, gG, gM, im:a.im, ck:a.ck, vis:a.vis, ld:a.ld, rs:a.rs, vendas:a.sales, fat:a.rev,
+    cpm:a.im?g/a.im*1000:null, ctr:a.im?a.ck/a.im:null, cpc:a.ck?g/a.ck:null,
+    cpv:a.vis?g/a.vis:null, cr:a.ck?a.vis/a.ck:null,
+    cpl:a.ld?g/a.ld:null, conv:a.vis?a.ld/a.vis:null,
+    cplG:a.ldG?gG/a.ldG:null, cplM:a.ldM?gM/a.ldM:null,
+    lda:estA, pa:fa, cpla:estA?g/estA:null, sc,
+    tr:a.ld?a.rs/a.ld:null,
+    cac:a.sales?g/a.sales:null, roas:g?a.rev/g:null, ticket:a.sales?a.rev/a.sales:null,
+    tv:a.ld?a.sales/a.ld:null};
+}
+function totals(rows){ const a=newB(); rows.forEach(r=>add(a,r)); return a; }
+function daily(rows){
+  const m={}; rows.forEach(r=>{ if(!r.d) return; add(m[r.d]||(m[r.d]=Object.assign(newB(),{d:r.d})),r); });
+  return Object.values(m).sort((a,b)=>a.d<b.d?-1:1);
+}
+function aggBy(rows,key){
+  const m={}; rows.forEach(r=>{ const k=String(r[key]); const a=m[k]||(m[k]=Object.assign(newB(),{pg:0,pm:0})); add(a,r); if(r.p==='g') a.pg++; else a.pm++; });
+  return m;
+}
+
+/* ---------------- tabela interativa (motor do Hermann) ---------------- */
+function colWidth(cfg,c){ const s=(STATE.colw[cfg.id]||{})[c.key]; if(s) return s; if(c.w) return c.w;
+  if(c.type==='date') return 96; if(c.type==='dim') return c.big?300:150; return 88; }
+const FMTT={brl:brl,pct:pct,int:intf,num:numf,roas:roasf,date:brdate};
+function fmtCell(t,v){ if(t==='html') return v==null?'':v; const f=FMTT[t]; return f?f(v):esc(v==null?'-':v); }
+function renderTable(cfg){
+  const table=document.getElementById(cfg.id); if(!table) return;
+  const ss=STATE.sort[cfg.id]; let rows=cfg.rows.slice();
+  if(ss){ const c=cfg.cols.find(x=>x.key===ss.key);
+    rows.sort((a,b)=>{ let va=a.cells[ss.key], vb=b.cells[ss.key];
+      if(c&&(c.type==='dim'||c.type==='html')){ va=norm(a.sort&&a.sort[ss.key]!=null?a.sort[ss.key]:va); vb=norm(b.sort&&b.sort[ss.key]!=null?b.sort[ss.key]:vb); return ss.dir==='asc'?(va<vb?-1:va>vb?1:0):(va>vb?-1:va<vb?1:0); }
+      va=ok(va)?va:-Infinity; vb=ok(vb)?vb:-Infinity; return ss.dir==='asc'?va-vb:vb-va; }); }
+  const ext={};
+  cfg.cols.forEach(c=>{ if(c.heat){ const vs=rows.map(r=>r.cells[c.key]).filter(ok); ext[c.key]=vs.length?[Math.min(...vs),Math.max(...vs)]:null; }});
+  const widths=cfg.cols.map(c=>colWidth(cfg,c)), totalW=widths.reduce((a,b)=>a+b,0);
+  const colgroup='<colgroup>'+cfg.cols.map((c,i)=>`<col style="width:${widths[i]}px">`).join('')+'</colgroup>';
+  const thead='<thead><tr>'+cfg.cols.map((c,i)=>{
+    const sc=ss&&ss.key===c.key?(ss.dir==='asc'?'sorted-asc':'sorted-desc'):'';
+    return `<th class="${c.type==='dim'?'dim ':''}${sc}" data-k="${c.key}" data-ci="${i}"${c.tip?` title="${esc(c.tip)}"`:''}>${c.label}<span class="rsz"></span></th>`;
+  }).join('')+'</tr></thead>';
+  const tbody='<tbody>'+(rows.length?rows.map(r=>{
+    const sel=cfg.selSet&&cfg.selSet.has(r.k);
+    const tds=cfg.cols.map(c=>{ const v=r.cells[c.key]; let bg='';
+      if(c.heat&&ext[c.key]) bg=`background:${heat(v,ext[c.key][0],ext[c.key][1],c.heat)}`;
+      const t=c.type==='dim'?` title="${esc(v)}"`:'';
+      return `<td class="${c.type==='dim'?'dim':''}${c.type==='html'?' tg':''}" style="${bg}"${t}>${fmtCell(c.type,v)}</td>`; }).join('');
+    return `<tr class="${sel?'sel':''}" data-k="${encodeURIComponent(r.k)}">${tds}</tr>`;
+  }).join(''):`<tr><td class="dim" colspan="${cfg.cols.length}" style="color:var(--muted)">Sem dados no período/filtro.</td></tr>`)+'</tbody>';
+  let tfoot='';
+  if(cfg.total) tfoot='<tfoot><tr>'+cfg.cols.map((c,i)=>{ const v=cfg.total[c.key];
+    return `<td class="${c.type==='dim'?'dim':''}">${i===0&&v==null?'Total Geral':fmtCell(c.type,v)}</td>`; }).join('')+'</tr></tfoot>';
+  table.style.width=totalW+'px';
+  table.innerHTML=colgroup+thead+tbody+tfoot;
+  const cols=table.querySelector('colgroup').children;
+  table.querySelectorAll('thead th').forEach(th=>th.addEventListener('click',e=>{
+    if(e.target.classList.contains('rsz')) return;
+    const k=th.dataset.k, cur=STATE.sort[cfg.id];
+    if(!cur||cur.key!==k) STATE.sort[cfg.id]={key:k,dir:'desc'};
+    else if(cur.dir==='desc') STATE.sort[cfg.id]={key:k,dir:'asc'};
+    else delete STATE.sort[cfg.id];
+    renderTable(cfg);
+  }));
+  table.querySelectorAll('thead th .rsz').forEach(g=>g.addEventListener('mousedown',e=>{
+    e.preventDefault(); e.stopPropagation();
+    const th=g.parentElement, k=th.dataset.k, ci=+th.dataset.ci, x0=e.clientX, w0=cols[ci].offsetWidth, tw0=table.offsetWidth;
+    document.body.style.userSelect='none';
+    const mv=ev=>{ const nw=Math.max(56,w0+(ev.clientX-x0)); cols[ci].style.width=nw+'px'; table.style.width=(tw0-w0+nw)+'px';
+      (STATE.colw[cfg.id]=STATE.colw[cfg.id]||{})[k]=nw; };
+    const up=()=>{ document.removeEventListener('mousemove',mv); document.removeEventListener('mouseup',up); document.body.style.userSelect=''; localStorage.setItem('pf_colw',JSON.stringify(STATE.colw)); };
+    document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
+  }));
+  if(cfg.onSelect) table.querySelectorAll('tbody tr[data-k]').forEach(tr=>tr.addEventListener('click',e=>cfg.onSelect(decodeURIComponent(tr.dataset.k),e)));
+}
+const HEAT_HUE={gasto:'--heat-gasto',fat:'--heat-fat',roas:'--heat-roas'};
+function heat(v,lo,hi,kind){
+  if(!ok(v)||hi===lo||!HEAT_HUE[kind]) return 'transparent';
+  const t=Math.max(0,Math.min(1,(v-lo)/(hi-lo))), c=hx2rgb(cvar(HEAT_HUE[kind]));
+  return `rgba(${c[0]},${c[1]},${c[2]},${(0.06+0.5*t).toFixed(3)})`;
+}
+function toggleSet(set,key,ctrl){
+  if(ctrl){ set.has(key)?set.delete(key):set.add(key); }
+  else { const only=set.has(key)&&set.size===1; set.clear(); if(!only) set.add(key); }
+}
+
+/* ---------------- gráficos ---------------- */
+const charts={};
+const cvar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const hx2rgb=h=>{h=(h||'').replace('#','').trim();if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h||'888888',16);return [(n>>16)&255,(n>>8)&255,n&255];};
+const PALV=['--cc1','--cc2','--cc3','--cc4','--cc5','--cc6','--cc7','--cc8','--cc9','--cc10'];
+const pal=()=>PALV.map(v=>cvar(v)||'#888');
+const cmuted=()=>cvar('--muted')||'#6B7280', cink=()=>cvar('--ink')||'#1A1D2E', cgrid=()=>cvar('--grid')||'#EEF0F5';
+const colG=()=>cvar('--c1')||'#4285F4', colM=()=>cvar('--c4')||'#7C5CFF';
+function destroy(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+const FMT={brl:brl,pct:pct,num:numf,int:intf,roas:roasf};
+const hasChart=()=>typeof window.Chart!=='undefined';
+const lbl=d=>d.slice(8,10)+'/'+d.slice(5,7);
+
+function comboChart(id,dd){
+  destroy(id); const el=document.getElementById(id); if(!el||!hasChart()) return;
+  const mut=cmuted(), gr=cgrid();
+  const sp=x=>x.spG+x.spM*mf();
+  charts[id]=new Chart(el,{data:{labels:dd.map(x=>lbl(x.d)),datasets:[
+      {type:'bar',label:'Leads Google',data:dd.map(x=>x.ldG),backgroundColor:colG(),stack:'l',yAxisID:'y',borderRadius:2,order:4},
+      {type:'bar',label:'Leads Meta',data:dd.map(x=>x.ldM),backgroundColor:colM(),stack:'l',yAxisID:'y',borderRadius:2,order:4},
+      {type:'line',label:'Gasto',data:dd.map(x=>+sp(x).toFixed(2)),borderColor:cvar('--chart-gasto'),backgroundColor:cvar('--chart-gasto'),yAxisID:'y1',borderWidth:2,pointRadius:2,tension:.25,order:2},
+      {type:'line',label:'CPL',data:dd.map(x=>x.ld?+(sp(x)/x.ld).toFixed(2):null),borderColor:cink(),backgroundColor:cink(),yAxisID:'y2',borderWidth:2,pointRadius:2,spanGaps:true,tension:.25,order:0},
+      {type:'line',label:'CPL A',data:dd.map(x=>{const dv=derive(x);return ok(dv.cpla)?+dv.cpla.toFixed(2):null;}),borderColor:cvar('--chart-faturamento'),backgroundColor:cvar('--chart-faturamento'),borderDash:[5,4],yAxisID:'y3',borderWidth:2,pointRadius:2,spanGaps:true,tension:.25,order:1},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:cink(),boxWidth:10,usePointStyle:true,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>{const v=c.raw,ax=c.dataset.yAxisID;return c.dataset.label+': '+(ax==='y'?intf(v):brl(v));}}}},
+      scales:{x:{stacked:true,ticks:{color:mut,font:{size:10}},grid:{display:false}},
+        y:{stacked:true,position:'left',beginAtZero:true,ticks:{color:mut,font:{size:10}},grid:{color:gr},title:{display:true,text:'Leads',color:mut,font:{size:10}}},
+        y1:{position:'right',beginAtZero:true,ticks:{color:mut,font:{size:10},callback:v=>brl0(v)},grid:{display:false},title:{display:true,text:'Gasto',color:mut,font:{size:10}}},
+        y2:{position:'right',beginAtZero:true,ticks:{color:mut,font:{size:10},callback:v=>'R$'+nf0.format(v)},grid:{display:false},title:{display:true,text:'CPL',color:mut,font:{size:10}}},
+        y3:{display:false,beginAtZero:true}}}});
+}
+function multiLine(id,dd,series,opts){
+  destroy(id); const el=document.getElementById(id); if(!el||!hasChart()) return;
+  const mut=cmuted(), useR=series.some(s=>s.axis==='R');
+  const datasets=series.map(s=>({label:s.label,data:dd.map(s.fn),borderColor:s.color,backgroundColor:s.color,yAxisID:s.axis==='R'?'y1':'y',
+    borderWidth:2,pointRadius:2,spanGaps:true,tension:.25,_fmt:FMT[s.fmt]||numf}));
+  const scales={x:{ticks:{color:mut,font:{size:9}},grid:{display:false}},
+    y:{position:'left',beginAtZero:true,ticks:{color:mut,font:{size:9},callback:v=>(FMT[opts.L.fmt]||numf)(v)},grid:{color:cgrid()}}};
+  if(useR) scales.y1={position:'right',beginAtZero:true,grid:{display:false},ticks:{color:mut,font:{size:9},callback:v=>(FMT[opts.R.fmt]||numf)(v)}};
+  charts[id]=new Chart(el,{type:'line',data:{labels:dd.map(x=>lbl(x.d)),datasets},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:cink(),boxWidth:10,usePointStyle:true,font:{size:10}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.dataset._fmt||numf)(c.raw)}}},
+      scales}});
+}
+/* CPL por dia, 1 linha por item (top 6 por gasto) — segue a mesma seleção da tabela acima */
+function cplDimChart(id,rows,key,nameFn){
+  destroy(id); const el=document.getElementById(id); if(!el||!hasChart()) return;
+  const spT={}; rows.forEach(r=>{ spT[r[key]]=(spT[r[key]]||0)+(r.sp||0)*(r.p==='m'?mf():1); });
+  let items=Object.keys(spT).sort((a,b)=>spT[b]-spT[a]);
+  const sel={c:STATE.selC,s:STATE.selA,a:STATE.selAd}[key];
+  if(sel&&sel.size) items=items.filter(k=>sel.has(String(k))).concat(items.filter(k=>!sel.has(String(k))));
+  items=items.slice(0,6);
+  const days=[...new Set(rows.map(r=>r.d).filter(Boolean))].sort();
+  const K=(c,d)=>c+'|'+d, sp={}, ld={};
+  rows.forEach(r=>{ const k=K(r[key],r.d); sp[k]=(sp[k]||0)+(r.sp||0)*(r.p==='m'?mf():1); ld[k]=(ld[k]||0)+(r.ld||0); });
+  const P=pal();
+  const ds=items.map((c,i)=>{ const nm=nameFn(c); return {label:nm.length>26?nm.slice(0,26)+'…':nm,
+    data:days.map(d=>{const l=ld[K(c,d)]||0; return l?+((sp[K(c,d)]||0)/l).toFixed(2):null;}),
+    borderColor:P[i%P.length],backgroundColor:P[i%P.length],borderWidth:2,pointRadius:1.5,spanGaps:true,tension:.25}; });
+  const mut=cmuted();
+  charts[id]=new Chart(el,{type:'line',data:{labels:days.map(lbl),datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:cink(),boxWidth:8,font:{size:9}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+brl(c.raw)}}},
+      scales:{x:{ticks:{color:mut,font:{size:9},maxRotation:0,autoSkip:true,autoSkipPadding:8},grid:{display:false}},
+        y:{beginAtZero:true,ticks:{color:mut,font:{size:9},callback:v=>'R$'+nf0.format(v)},grid:{color:cgrid()}}}}});
+}
+
+/* ---------------- colunas ---------------- */
+const METRIC_COLS=[
+  {key:'gasto',label:'Gasto',heat:'gasto',type:'brl',w:100},
+  {key:'im',label:'Impressões',heat:'fat',type:'int',w:96},
+  {key:'cpm',label:'CPM',heat:'gasto',type:'brl',w:80},
+  {key:'ck',label:'Cliques',heat:'fat',type:'int',w:76},
+  {key:'ctr',label:'CTR',heat:'fat',type:'pct',w:72},
+  {key:'cpc',label:'CPC',heat:'gasto',type:'brl',w:76},
+  {key:'vis',label:'Visitas',heat:'fat',type:'int',w:76,tip:'Meta: visualizações da página de destino · Google: cliques'},
+  {key:'cpv',label:'Custo/Visita',heat:'gasto',type:'brl',w:96},
+  {key:'ld',label:'Leads',heat:'fat',type:'int',w:72},
+  {key:'cpl',label:'CPL',heat:'gasto',type:'brl',w:82},
+  {key:'conv',label:'Conv. Página',heat:'fat',type:'pct',w:100,tip:'Leads ÷ Visitas'},
+  {key:'lda',label:'Lead A (est.)',heat:'fat',type:'num',w:96,tip:'Leads × fração de A entre quem respondeu a pesquisa'},
+  {key:'pa',label:'% A',heat:'fat',type:'pct',w:70},
+  {key:'cpla',label:'CPL A',heat:'gasto',type:'brl',w:86,tip:'Gasto ÷ Lead A estimado'},
+  {key:'rs',label:'Respostas',heat:'fat',type:'int',w:84},
+  {key:'tr',label:'Taxa Resp.',heat:'fat',type:'pct',w:86},
+  {key:'vendas',label:'Vendas FDI',heat:'fat',type:'int',w:86},
+  {key:'cac',label:'CAC',heat:'gasto',type:'brl',w:90},
+  {key:'fat',label:'Faturamento',heat:'fat',type:'brl',w:112},
+  {key:'roas',label:'ROAS',heat:'roas',type:'roas',w:72},
+];
+function metricCells(d){ const o={}; METRIC_COLS.forEach(c=>o[c.key]=d[c.key]); return o; }
+const DAILY_COLS=[{key:'date',label:'Data',type:'date'},{key:'wd',label:'Dia',type:'dim',w:56},
+  {key:'gG',label:'Gasto Google',heat:'gasto',type:'brl',w:104},{key:'gM',label:'Gasto Meta',heat:'gasto',type:'brl',w:100}].concat(METRIC_COLS);
+function dailyCells(x,d,isTot){ return Object.assign({date:isTot?null:x.d, wd:isTot?'':weekday(x.d), gG:d.gG, gM:d.gM}, metricCells(d)); }
+
+/* sinal de otimização = mesma regra da dash antiga (CPL A vs mediana) */
+function medianOf(a){ const s=a.filter(ok).sort((x,y)=>x-y); if(!s.length) return null; const m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+function signal(a,d,med){
+  if(d.gasto<=0) return {t:'—',c:'off',o:9};
+  if(d.sc<8||a.la<2){
+    if(d.ld>0&&d.cpl!=null&&med.cpl){ if(d.cpl<=0.8*med.cpl) return {t:'Acelerar · CPL',c:'go',o:1}; if(d.cpl>=1.35*med.cpl) return {t:'Revisar · CPL',c:'bad',o:4}; }
+    return {t:'🕐 Poucas resp.',c:'wait',o:3};
+  }
+  if(d.cpla==null||!med.cpla) return {t:'Manter',c:'keep',o:2};
+  if(d.cpla<=0.8*med.cpla) return {t:'Acelerar',c:'go',o:0};
+  if(d.cpla>=1.35*med.cpla) return {t:'Evitar',c:'bad',o:5};
+  return {t:'Manter',c:'keep',o:2};
+}
+
+/* ---------------- deltas vs período anterior ---------------- */
+function prevWindow(){
+  if(STATE.selDays.size||!STATE.from||!STATE.to) return null;
+  const span=ndays(STATE.from,STATE.to); if(!(span>=1)) return null;
+  return {from:addDays(STATE.from,-span),to:addDays(STATE.from,-1),span};
+}
+const GOOD_LOW={gasto:1,cpm:1,cpc:1,cpv:1,cpl:1,cpla:1,cac:1};
+function deltaBadge(cur,prev,key){
+  if(!ok(cur)||!ok(prev)||prev===0) return '';
+  const p=(cur-prev)/Math.abs(prev)*100; if(!isFinite(p)) return '';
+  const flat=Math.abs(p)<0.05, up=cur>prev, good=flat?null:(GOOD_LOW[key]?!up:up);
+  return `<span class="delta ${flat?'flat':(good?'good':'bad')}" title="vs ${nf0.format(prevWindow().span)} dias anteriores">${flat?'→':(up?'▲':'▼')} ${nf1.format(Math.abs(p))}%</span>`;
+}
+
+/* ---------------- funil vertical (cards) ---------------- */
+function renderFunnel(id,steps){
+  document.getElementById(id).innerHTML=steps.map(s=>{
+    const color=s[4]?`var(${s[4]})`:'var(--accent-blue)', hi=(s[3]==='gasto'||s[3]==='fat');
+    const secs=s[2].map(x=>`<div><span class="s-label">${x[0]}</span><span class="s-val${x[2]?' s-pill '+x[2]:''}">${x[1]}</span></div>`).join('');
+    return `<div class="step" style="${hi?'border-color:'+color:'border-left-color:'+color}"><div class="step-main"><div class="m-label">${s[0]}</div>
+      <div class="m-val"${hi?` style="color:${color}"`:''}>${s[1]}</div>${s[5]?`<div class="m-delta">${s[5]}</div>`:''}</div><div class="secs">${secs}</div></div>`;
+  }).join('');
+}
+function funnelSteps(d,p){
+  const P=k=>p?p[k]:null;
+  return [
+    ['Gasto Total',brl(d.gasto),[['Google',brl0(d.gG)],['Meta',brl0(d.gM)]],'gasto','--heat-gasto',deltaBadge(d.gasto,P('gasto'),'gasto')],
+    ['Impressões',intf(d.im),[['CPM',brl(d.cpm)]],'im','--c6',deltaBadge(d.im,P('im'),'im')],
+    ['Cliques',intf(d.ck),[['CPC',brl(d.cpc)],['CTR',pct(d.ctr)]],'ck','--c1',deltaBadge(d.ck,P('ck'),'ck')],
+    ['Visitas na Página',intf(d.vis),[['Custo/Visita',brl(d.cpv)],['Connect Rate',pct(d.cr)]],'vis','--c4',deltaBadge(d.vis,P('vis'),'vis')],
+    ['Leads',intf(d.ld),[['CPL',brl(d.cpl),'cac'],['Conv. Página',pct(d.conv)],['CPL Google',brl(d.cplG)],['CPL Meta',brl(d.cplM)]],'ld','--c3',deltaBadge(d.ld,P('ld'),'ld')],
+    ['Lead A (estimado)',numf(d.lda),[['CPL A',brl(d.cpla),'cac'],['% A',pct1(d.pa)]],'lda','--c7',deltaBadge(d.lda,P('lda'),'lda')],
+    ['Respostas da Pesquisa',intf(d.rs),[['Taxa de Resposta',pct(d.tr)]],'rs','--c8',deltaBadge(d.rs,P('rs'),'rs')],
+    ['Vendas FDI',intf(d.vendas),[['CAC',brl(d.cac)],['Lead → Venda',pct(d.tv)],['Ticket',brl(d.ticket)]],'vendas','--c10',deltaBadge(d.vendas,P('vendas'),'vendas')],
+    ['Faturamento',brl(d.fat),[['ROAS',roasf(d.roas),'roas']],'fat','--heat-fat',deltaBadge(d.fat,P('fat'),'fat')],
+  ];
+}
+
+/* ---------------- funil horizontal ---------------- */
+function hfPhrase(r,one,many){
+  if(!ok(r)||r<=0) return 'ninguém ainda';
+  if(r>1.05) return 'mais que a etapa anterior';
+  if(r>=0.95) return 'quase todos '+many;
+  if(r>=0.5) return Math.round(r*10)+' a cada 10 '+many;
+  return '1 a cada '+nf0.format(Math.round(1/r))+' '+one;
+}
+function renderHFunnel(id,d){
+  const el=document.getElementById(id); if(!el) return;
+  const steps=[
+    ['Impressões',d.im,null,'quem viu o anúncio'],
+    ['Cliques',d.ck,['CTR',d.ctr,'clica','clicam']],
+    ['Visitas na página',d.vis,['Connect',d.cr,'abre a página','abrem a página']],
+    ['Leads',d.ld,['Conv. pág.',d.conv,'vira lead','viram lead']],
+    ['Responderam',d.rs,['Resposta',d.tr,'responde','respondem']],
+    ['Lead A (est.)',d.lda,['% A',d.ld&&ok(d.lda)?d.lda/d.ld:null,'é A','são A']],
+    ['Vendas FDI',d.vendas,['Lead→venda',d.tv,'compra','compram']]];
+  const n=steps.length, H=150, hMax=150, hMin=92, hs=steps.map((_,i)=>hMax-(hMax-hMin)*i/(n-1));
+  const shape='<div class="hf-shape">'+steps.map((s,i)=>{
+    const hl=hs[i], hr=i<n-1?hs[i+1]:hs[i]-8, tl=(H-hl)/2, tr=(H-hr)/2;
+    const r=s[2], rate=r?`<div class="hf-in-rate"><span class="hf-in-lbl">${r[0]}</span><span class="hf-in-val">${pct(r[1])}</span></div>`
+      :`<div class="hf-in-rate"><span class="hf-in-lbl">CPM</span><span class="hf-in-val">${brl(d.cpm)}</span></div>`;
+    return `<div class="hf-seg" style="background:var(--hf${i+1});clip-path:polygon(0 ${tl}px,100% ${tr}px,100% ${H-tr}px,0 ${H-tl}px)"><div class="hf-num">${i===5?numf(s[1]):intf(s[1])}</div>${rate}</div>`;
+  }).join('')+'</div>';
+  const names='<div class="hf-names">'+steps.map(s=>`<div><div class="hf-name">${s[0]}</div><div class="hf-phrase">${s[2]?hfPhrase(s[2][1],s[2][2],s[2][3]):s[3]}</div></div>`).join('')+'</div>';
+  el.innerHTML=shape+names;
+}
+
+/* ---------------- visão macro ---------------- */
+function renderMacro(id,a,d){
+  const el=document.getElementById(id); if(!el) return;
+  const invTxt=STATE.tax?'Meta c/ imposto':'Meta sem imposto';
+  const card=(l,v,s,tier,neg)=>`<div class="mcard ${tier||''}"><div class="ml">${l}</div><div class="mv${neg?' neg':''}">${v}</div><div class="ms">${s||''}</div></div>`;
+  const row=(t,c)=>`<div class="macro-row-title">${t}</div><div class="macro-row${c.length===5?' r5':''}">${c.join('')}</div>`;
+  const bG=newB(), bM=newB(); bG.spG=a.spG; bG.ld=a.ldG; bM.spM=a.spM; bM.ld=a.ldM;
+  const lucro=d.fat-d.gasto;
+  el.innerHTML=
+    row('Investimento',[
+      card('Investimento total',brl(d.gasto),invTxt+' · Google sem'),
+      card('Google Ads',brl(d.gG),pct1(d.gasto?d.gG/d.gasto:null)+' do total'),
+      card('Meta Ads',brl(d.gM),pct1(d.gasto?d.gM/d.gasto:null)+' do total · '+(STATE.tax?'c/ imposto':'sem imposto')),
+      card('Imposto Meta',brl(a.spM-a.spM/TAX),'+'+nf2.format((TAX-1)*100)+'% sobre o gerenciador'),
+      card('Ticket médio FDI',brl(d.ticket),'faturamento ÷ vendas')])+
+    row('Captação',[
+      card('Leads',intf(d.ld),'<b>'+intf(a.ldG)+'</b> Google · <b>'+intf(a.ldM)+'</b> Meta','t-front'),
+      card('CPL',brl(d.cpl),'Google <b>'+brl(d.cplG)+'</b> · Meta <b>'+brl(d.cplM)+'</b>','t-front'),
+      card('Lead A (estimado)',numf(d.lda),pct1(d.pa)+' de A entre <b>'+intf(d.sc)+'</b> respostas pontuadas','t-funil'),
+      card('CPL A',brl(d.cpla),'gasto ÷ lead A estimado','t-funil'),
+      card('Taxa de resposta',pct1(d.tr),'<b>'+intf(d.rs)+'</b> respostas da pesquisa','t-funil')])+
+    row('Vendas & retorno (FDI atribuído ao lead)',[
+      card('Vendas FDI',intf(d.vendas),'CAC <b>'+brl(d.cac)+'</b>','t-total'),
+      card('Faturamento',brl(d.fat),'lead → venda <b>'+pct(d.tv)+'</b>','t-total'),
+      card('ROAS',roasf(d.roas),'faturamento ÷ investimento','t-total'),
+      card('Resultado',brl(lucro),(lucro<0?'<span class="neg-tag">negativo</span> · ':'')+'fat. − investimento','t-total',lucro<0)]);
+}
+
+/* ---------------- faixa da semana (meta x realizado) ---------------- */
+function curWeek(){
+  return METAS.find(w=>TODAY>=w.from&&TODAY<=w.to)||METAS.slice().sort((a,b)=>a.from<b.from?1:-1)[0]||null;
+}
+function renderWeekStrip(){
+  const el=document.getElementById('weekStrip'); if(!el) return;
+  const W=curWeek(); if(!W){ el.innerHTML=''; return; }
+  const rows=GRAIN.filter(r=>inRange(r.d,W.from,W.to));
+  let g=0,m=0,ld=0; rows.forEach(r=>{ if(r.p==='m') m+=r.sp||0; else g+=r.sp||0; ld+=r.ld||0; });
+  const tot=g+m, n=ndays(W.from,W.to), done=Math.min(n,Math.max(0,ndays(W.from,TODAY)));
+  const plan=W.plan||[]; let pg=0,pm=0,pgAll=0,pmAll=0;
+  plan.forEach((p,i)=>{ pgAll+=p[0]||0; pmAll+=p[1]||0; if(i<done){ pg+=p[0]||0; pm+=p[1]||0; } });
+  const planTot=pgAll+pmAll, goal=W.goal||planTot, pgoal=goal?tot/goal:null, ritmo=(pg+pm)?tot/(pg+pm):null;
+  const bar=(v)=>`<div class="ws-bar"><i style="width:${Math.min(100,Math.max(0,(v||0)*100)).toFixed(1)}%"></i></div>`;
+  const cls=v=>!ok(v)?'':(v>=0.95&&v<=1.08?'good':(v<0.85||v>1.2?'bad':'warn'));
+  el.innerHTML=`<div class="ws">
+    <div class="ws-head"><div><div class="ws-t">${esc(W.label)} · ${esc(W.de||brdate(W.from))} → ${esc(W.ate||brdate(W.to))}</div>
+      <div class="ws-s">dia ${done} de ${n} · ${W.planNote?esc(W.planNote)+' · ':''}valores com imposto Meta</div></div>
+      <button class="btn" id="wsGo">Ver Metas &amp; Plano →</button></div>
+    <div class="ws-grid">
+      <div class="ws-c"><div class="ws-l">Investido na semana</div><div class="ws-v">${brl0(tot)}</div>${bar(pgoal)}<div class="ws-x">${pct1(pgoal)} da meta de <b>${brl0(goal)}</b></div></div>
+      <div class="ws-c"><div class="ws-l">Ritmo vs plano até hoje</div><div class="ws-v ${cls(ritmo)}">${pct1(ritmo)}</div><div class="ws-x">plano acumulado <b>${brl0(pg+pm)}</b></div></div>
+      <div class="ws-c"><div class="ws-l">Google · real × plano</div><div class="ws-v">${brl0(g)}</div>${bar(pgAll?g/pgAll:null)}<div class="ws-x">plano até hoje <b>${brl0(pg)}</b> · semana <b>${brl0(pgAll)}</b></div></div>
+      <div class="ws-c"><div class="ws-l">Meta · real × plano</div><div class="ws-v">${brl0(m)}</div>${bar(pmAll?m/pmAll:null)}<div class="ws-x">plano até hoje <b>${brl0(pm)}</b> · semana <b>${brl0(pmAll)}</b></div></div>
+      <div class="ws-c"><div class="ws-l">Leads na semana</div><div class="ws-v">${intf(ld)}</div><div class="ws-x">CPL <b>${brl(ld?tot/ld:null)}</b> · falta investir <b>${brl0(Math.max(0,goal-tot))}</b></div></div>
+    </div></div>`;
+  const b=document.getElementById('wsGo'); if(b) b.addEventListener('click',()=>setPage('metas'));
+}
+
+/* ---------------- barra de filtros ativos ---------------- */
+function renderFilterBar(){
+  const el=document.getElementById('filterBar'); if(!el) return;
+  const chips=[];
+  const add=(lab,set,nameFn,k)=>set.forEach(v=>chips.push(`<span class="fchip"><em>${lab}</em>${esc(nameFn(v))}<button data-fk="${k}" data-fv="${encodeURIComponent(v)}" title="Remover">✕</button></span>`));
+  if(STATE.page==='funil'){
+    add('Campanha',STATE.selC,nameC,'C'); add('Conjunto',STATE.selA,nameS,'A'); add('Anúncio',STATE.selAd,nameA,'D');
+    if(STATE.selDays.size) chips.push(`<span class="fchip"><em>Dias</em>${[...STATE.selDays].sort().map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')}<button data-fk="T" title="Remover">✕</button></span>`);
+    if(STATE.plat!=='all') chips.push(`<span class="fchip"><em>Plataforma</em>${STATE.plat==='g'?'Google':'Meta'}<button data-fk="P" title="Remover">✕</button></span>`);
+  }
+  el.hidden=!chips.length;
+  el.innerHTML=chips.length?'<span class="fb-t">Filtrando a aba inteira:</span>'+chips.join(''):'';
+  el.querySelectorAll('button[data-fk]').forEach(b=>b.addEventListener('click',()=>{
+    const k=b.dataset.fk, v=decodeURIComponent(b.dataset.fv||'');
+    if(k==='C') STATE.selC.delete(v); else if(k==='A') STATE.selA.delete(v); else if(k==='D') STATE.selAd.delete(v);
+    else if(k==='T') { STATE.selDays.clear(); syncDateInputs(); } else if(k==='P') { STATE.plat='all'; renderPlatSw(); }
+    renderAll();
+  }));
+}
+
+/* ---------------- PAGE: Funil Terça ---------------- */
+function selDim(dim,key,ctrl){
+  const sets={C:STATE.selC,A:STATE.selA,D:STATE.selAd}, s=sets[dim];
+  if(ctrl){ s.has(key)?s.delete(key):s.add(key); }
+  else { const sole=s.has(key)&&s.size===1&&!Object.entries(sets).some(([k,x])=>k!==dim&&x.size);
+    Object.values(sets).forEach(x=>x.clear()); if(!sole) s.add(key); }
+  renderAll();
+}
+function renderFunil(){
+  const rows=active(null), a=totals(rows), d=derive(a);
+  const pw=prevWindow(), pd=pw?derive(totals(scope(null).filter(r=>inRange(r.d,pw.from,pw.to)))):null;
+  renderWeekStrip();
+  renderFunnel('fFunnel',funnelSteps(d,pd));
+  renderHFunnel('fHFunnel',d);
+  renderMacro('fMacro',a,d);
+  const dd=daily(rows);
+  comboChart('fCombo',dd);
+  multiLine('fCpmCtr',dd,[{label:'CPM',fn:x=>{const v=derive(x).cpm;return ok(v)?+v.toFixed(2):null;},color:cvar('--chart-cpm'),fmt:'brl',axis:'L'},
+    {label:'CTR',fn:x=>{const v=derive(x).ctr;return ok(v)?+v.toFixed(4):null;},color:cvar('--chart-ctr'),fmt:'pct',axis:'R'}],{L:{fmt:'brl'},R:{fmt:'pct'}});
+  multiLine('fCplPlat',dd,[{label:'CPL Google',fn:x=>{const v=derive(x).cplG;return ok(v)?+v.toFixed(2):null;},color:colG(),fmt:'brl',axis:'L'},
+    {label:'CPL Meta',fn:x=>{const v=derive(x).cplM;return ok(v)?+v.toFixed(2):null;},color:colM(),fmt:'brl',axis:'L'},
+    {label:'CPL geral',fn:x=>{const v=derive(x).cpl;return ok(v)?+v.toFixed(2):null;},color:cink(),fmt:'brl',axis:'L'}],{L:{fmt:'brl'}});
+  multiLine('fConv',dd,[{label:'Conv. página',fn:x=>{const v=derive(x).conv;return ok(v)?+v.toFixed(4):null;},color:cvar('--chart-convlp'),fmt:'pct',axis:'L'},
+    {label:'% Lead A',fn:x=>{const v=derive(x).pa;return ok(v)?+v.toFixed(4):null;},color:cvar('--chart-vischk'),fmt:'pct',axis:'L'}],{L:{fmt:'pct'}});
+  multiLine('fCplA',dd,[{label:'CPL A',fn:x=>{const v=derive(x).cpla;return ok(v)?+v.toFixed(2):null;},color:cvar('--chart-faturamento'),fmt:'brl',axis:'L'},
+    {label:'Taxa de resposta',fn:x=>{const v=derive(x).tr;return ok(v)?+v.toFixed(4):null;},color:cvar('--chart-cr'),fmt:'pct',axis:'R'}],{L:{fmt:'brl'},R:{fmt:'pct'}});
+
+  renderTable({id:'fDaily',cols:DAILY_COLS,
+    rows:dd.slice().reverse().map(x=>({k:x.d,cells:dailyCells(x,derive(x))})),
+    total:dailyCells(a,d,true), selSet:STATE.selDays,
+    onSelect:(k,e)=>{ toggleSet(STATE.selDays,k,e&&(e.ctrlKey||e.metaKey)); syncDateInputs(); renderAll(); }});
+
+  hierTable('tCamp','C','c',nameC,'Campanha',STATE.selC);
+  hierTable('tAdset','A','s',nameS,'Conjunto / Grupo',STATE.selA);
+  hierTable('tAd','D','a',nameA,'Anúncio',STATE.selAd);
+  cplDimChart('chCamp',active('C'),'c',nameC);
+  cplDimChart('chAdset',active('A'),'s',nameS);
+  cplDimChart('chAd',active('D'),'a',nameA);
+}
+function hierTable(id,dim,key,nameFn,label,selSet){
+  const rows=active(dim), map=aggBy(rows,key);
+  const ents=Object.entries(map).filter(([,a])=>a.spG+a.spM>0||a.ld>0).map(([k,a])=>({k,a,d:derive(a)}));
+  const med={cpl:medianOf(ents.filter(e=>e.d.ld>=3).map(e=>e.d.cpl)), cpla:medianOf(ents.filter(e=>e.d.sc>=8&&e.a.la>=2).map(e=>e.d.cpla))};
+  const plat=a=>a.pg&&a.pm?'<span class="pb g">G</span><span class="pb m">M</span>':(a.pm?'<span class="pb m">Meta</span>':'<span class="pb g">Google</span>');
+  const cols=[{key:'dim',label,type:'dim',big:true,w:dim==='A'?340:420},{key:'plat',label:'Plat.',type:'html',w:72},
+    {key:'sig',label:'Sinal',type:'html',w:124,tip:'Mesma regra da dash antiga: CPL A ≤ 0,8× a mediana = Acelerar · ≥ 1,35× = Evitar. Com poucas respostas usa o CPL.'}].concat(METRIC_COLS);
+  const tr=ents.map(e=>{ const s=signal(e.a,e.d,med);
+    return {k:e.k, sort:{plat:e.a.pm?'m':'g', sig:String(s.o)}, cells:Object.assign({dim:nameFn(e.k), plat:plat(e.a), sig:`<span class="sig ${s.c}">${s.t}</span>`}, metricCells(e.d))}; });
+  if(!STATE.sort[id]) tr.sort((x,y)=>(y.cells.gasto||0)-(x.cells.gasto||0));
+  const t=totals(rows), td=derive(t);
+  renderTable({id,cols,rows:tr,total:Object.assign({dim:null,plat:'',sig:''},metricCells(td)),selSet,
+    onSelect:(k,e)=>selDim(dim,k,e&&(e.ctrlKey||e.metaKey))});
+}
+
+/* ---------------- período ---------------- */
+const PRESETS=[
+  ['hoje','Hoje',()=>[TODAY,TODAY]],
+  ['ontem','Ontem',()=>[addDays(TODAY,-1),addDays(TODAY,-1)]],
+  ['semana','Semana atual (qua→ter)',()=>[weekStart(TODAY),TODAY]],
+  ['semanapass','Semana passada',()=>{const s=addDays(weekStart(TODAY),-7);return [s,addDays(s,6)];}],
+  ['7d','7 dias',()=>[addDays(TODAY,-6),TODAY]],
+  ['14d','14 dias',()=>[addDays(TODAY,-13),TODAY]],
+  ['30d','30 dias',()=>[addDays(TODAY,-29),TODAY]],
+  ['mes','Este mês',()=>[TODAY.slice(0,8)+'01',TODAY]],
+  ['mespass','Mês passado',()=>{const dt=new Date(TODAY+'T00:00:00');return [dstr(new Date(dt.getFullYear(),dt.getMonth()-1,1)),dstr(new Date(dt.getFullYear(),dt.getMonth(),0))];}],
+  ['todo','Máximo',()=>[DMIN,DMAX]],
+];
+function syncDateInputs(){
+  const el=document.getElementById('periodBtnLabel'); if(!el) return;
+  if(STATE.selDays.size&&STATE.page==='funil'){ el.textContent=STATE.selDays.size+(STATE.selDays.size>1?' dias selecionados':' dia selecionado'); return; }
+  const pr=PRESETS.find(p=>p[0]===STATE.preset);
+  el.textContent=STATE.from&&STATE.to?brdate(STATE.from)+' – '+brdate(STATE.to)+(pr?' · '+pr[1].replace(/ \(.*\)/,''):''):'Selecionar período';
+}
+function applyPreset(id){ const p=PRESETS.find(x=>x[0]===id); if(!p) return; const [f,t]=p[2]();
+  STATE.from=f; STATE.to=t; STATE.preset=id; STATE.selDays.clear(); ppClose(); syncDateInputs(); }
+
+const MONTHS_PT=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DOW_PT=['D','S','T','Q','Q','S','S'];
+const PP={from:null,to:null,preset:'',fromView:'',toView:''};
+const ymView=ds=>(ds||TODAY).slice(0,7);
+function shiftView(v,dl){ const [y,m]=v.split('-').map(Number); const dt=new Date(y,m-1+dl,1); return dt.getFullYear()+'-'+pad(dt.getMonth()+1); }
+function ppIsOpen(){ const p=document.getElementById('periodPop'); return p&&!p.hidden; }
+function ppOpen(){ PP.from=STATE.from; PP.to=STATE.to; PP.preset=STATE.selDays.size?'':STATE.preset;
+  PP.toView=ymView(STATE.to); PP.fromView=ymView(STATE.from); if(PP.fromView===PP.toView) PP.fromView=shiftView(PP.toView,-1);
+  document.getElementById('periodPop').hidden=false; document.getElementById('periodBtn').setAttribute('aria-expanded','true'); ppRenderAll(); }
+function ppClose(){ const p=document.getElementById('periodPop'); if(p) p.hidden=true; const b=document.getElementById('periodBtn'); if(b) b.setAttribute('aria-expanded','false'); }
+function ppRenderAll(){ ppRenderPresets(); ppRenderCal('from'); ppRenderCal('to'); ppRenderRange(); }
+function ppRenderPresets(){
+  const h=document.getElementById('ppPresets');
+  h.innerHTML=PRESETS.map(p=>`<button class="pp-preset ${PP.preset===p[0]?'active':''}" data-p="${p[0]}">${p[1]}</button>`).join('');
+  h.querySelectorAll('.pp-preset').forEach(c=>c.addEventListener('click',()=>{ const p=PRESETS.find(x=>x[0]===c.dataset.p); const [f,t]=p[2]();
+    PP.from=f; PP.to=t; PP.preset=p[0]; PP.toView=ymView(t); PP.fromView=ymView(f); if(PP.fromView===PP.toView) PP.fromView=shiftView(PP.toView,-1); ppRenderAll(); }));
+}
+function ppRenderCal(side){
+  const h=document.getElementById(side==='from'?'ppCalFrom':'ppCalTo'), view=side==='from'?PP.fromView:PP.toView;
+  const [y,m]=view.split('-').map(Number), sd=new Date(y,m-1,1).getDay(), dim=new Date(y,m,0).getDate();
+  let cells=''; for(let i=0;i<sd;i++) cells+='<span class="pp-day empty"></span>';
+  for(let d=1;d<=dim;d++){ const ds=view+'-'+pad(d), inR=PP.from&&PP.to&&ds>=PP.from&&ds<=PP.to;
+    const cls=['pp-day']; if(inR) cls.push('in'); if(ds===PP.from) cls.push('edge-l'); if(ds===PP.to) cls.push('edge-r'); if(ds===PP.from||ds===PP.to) cls.push('sel');
+    cells+=`<button class="${cls.join(' ')}" data-d="${ds}">${d}</button>`; }
+  h.innerHTML=`<div class="pp-cal-head"><span class="pp-cal-title">${side==='from'?'Data de início':'Data de término'}</span></div>
+    <div class="pp-cal-nav"><button class="pp-nav" data-nav="-1">‹</button><span class="pp-cal-month">${MONTHS_PT[m-1]} ${y}</span><button class="pp-nav" data-nav="1">›</button></div>
+    <div class="pp-dow">${DOW_PT.map(x=>`<span>${x}</span>`).join('')}</div><div class="pp-grid">${cells}</div>`;
+  h.querySelectorAll('.pp-nav').forEach(b=>b.addEventListener('click',()=>{ const nv=shiftView(view,+b.dataset.nav); if(side==='from') PP.fromView=nv; else PP.toView=nv; ppRenderCal(side); }));
+  h.querySelectorAll('.pp-day[data-d]').forEach(b=>b.addEventListener('click',()=>{ const ds=b.dataset.d; PP.preset='';
+    if(side==='from'){ PP.from=ds; if(PP.to&&PP.from>PP.to) PP.to=PP.from; } else { PP.to=ds; if(PP.from&&PP.to<PP.from) PP.from=PP.to; }
+    ppRenderAll(); }));
+}
+function ppRenderRange(){ const el=document.getElementById('ppRange');
+  el.textContent=PP.from&&PP.to?brdate(PP.from)+' – '+brdate(PP.to)+' · '+ndays(PP.from,PP.to)+(ndays(PP.from,PP.to)>1?' dias':' dia'):'Selecione as datas'; }
+function ppApply(){ if(!PP.from||!PP.to){ ppClose(); return; }
+  STATE.from=PP.from; STATE.to=PP.to; STATE.preset=PP.preset||''; STATE.selDays.clear(); ppClose(); syncDateInputs(); renderAll(); }
+
+/* ---------------- plataforma ---------------- */
+function renderPlatSw(){
+  const el=document.getElementById('platSw'); if(!el) return;
+  el.innerHTML=[['all','Todos'],['g','Google'],['m','Meta']].map(p=>`<button class="chip ${STATE.plat===p[0]?'active':''}" data-p="${p[0]}">${p[1]}</button>`).join('');
+  el.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{ STATE.plat=c.dataset.p; renderPlatSw(); renderAll(); }));
+}
+
+/* ---------------- navegação ---------------- */
+const PAGES={funil:'Funil Terça',metas:'Metas & Plano',grupos:'Entrada nos Grupos',pages:'Visão das Páginas'};
+function setPage(p,noRender){
+  if(!PAGES[p]) p='funil';
+  STATE.page=p;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===p));
+  document.getElementById('page-funil').classList.toggle('active',p==='funil');
+  document.getElementById('page-pompeu').classList.toggle('active',p!=='funil');
+  document.getElementById('ptitle').textContent=PAGES[p];
+  document.body.classList.toggle('pg-pompeu',p!=='funil');
+  document.getElementById('navToggle').checked=false;
+  if(location.hash.slice(1)!==p) history.replaceState(null,'','#'+p);
+  syncDateInputs();
+  if(!noRender){ renderAll(); window.scrollTo(0,0); }
+}
+function renderAll(){
+  renderFilterBar();
+  if(STATE.page==='funil'){ renderFunil(); return; }
+  if(window.POMPEU_APP){
+    try{ window.POMPEU_APP.show(STATE.page,STATE.from,STATE.to); }
+    catch(e){ console.error(e); document.getElementById('view-live').innerHTML='<div class="banner">Erro ao montar esta aba: '+esc(e.message)+'</div>'; }
+  }
+}
+
+/* ---------------- tema ---------------- */
+function applyTheme(){ if(localStorage.getItem('dm_theme')==='light') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme','dark'); }
+applyTheme();
+document.getElementById('themeBtn').addEventListener('click',()=>{ const dark=document.documentElement.getAttribute('data-theme')==='dark';
+  localStorage.setItem('dm_theme',dark?'light':'dark'); applyTheme(); renderAll(); });
+
+/* ---------------- eventos ---------------- */
+document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>setPage(n.dataset.page)));
+document.getElementById('taxToggle').addEventListener('click',function(){ STATE.tax=!STATE.tax; this.classList.toggle('on',STATE.tax); renderAll(); });
+document.getElementById('periodBtn').addEventListener('click',e=>{ e.stopPropagation(); ppIsOpen()?ppClose():ppOpen(); });
+document.getElementById('ppApply').addEventListener('click',ppApply);
+document.getElementById('ppCancel').addEventListener('click',ppClose);
+document.getElementById('periodPop').addEventListener('click',e=>e.stopPropagation());
+document.addEventListener('click',()=>{ if(ppIsOpen()) ppClose(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&ppIsOpen()) ppClose(); });
+document.getElementById('clearBtn').addEventListener('click',()=>{ STATE.selC.clear(); STATE.selA.clear(); STATE.selAd.clear(); STATE.selDays.clear();
+  STATE.plat='all'; renderPlatSw(); applyPreset('semana'); renderAll(); });
+document.getElementById('refreshBtn').addEventListener('click',function(){ this.classList.add('loading'); location.replace(location.pathname+'?t='+Date.now()+location.hash); });
+window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(PAGES[h]&&h!==STATE.page) setPage(h); });
+
+/* ---------------- boot ---------------- */
+const upd=document.getElementById('updated'); if(upd) upd.innerHTML='Última atualização:<br>'+esc(D.generatedAtBR||'-')+' (BRT)';
+const bf=document.getElementById('buildFoot'); if(bf) bf.textContent='dados de '+brdate(DMIN)+' a '+brdate(DMAX);
+renderPlatSw();
+applyPreset('semana');
+const h0=location.hash.slice(1);
+const LEGACY={otim:'funil',lotes:'funil',roas:'funil',v2:'funil',leads:'funil',consol:'funil',acomp:'funil',perfil:'funil',resp:'funil',cap30:'funil'};
+setPage(PAGES[h0]?h0:(LEGACY[h0]||(/^s\d+$/.test(h0)?'funil':'funil')));
+})();

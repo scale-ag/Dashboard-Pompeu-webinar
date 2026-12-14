@@ -217,8 +217,6 @@
     }
     host.innerHTML = periodBar(key) + '<div id="fbody-' + key + '"></div>';
     wirePeriod(key, minD, maxD);
-    var slot = document.getElementById('topPeriod'), pbEl = document.getElementById('pb-' + key);
-    if (slot && pbEl) slot.appendChild(pbEl);   // barra de período mora na topbar (padrão visual Scale)
     renderFunnel(key);
   }
 
@@ -2680,13 +2678,11 @@
     if (!mounted[fk]) { mounted[fk] = true; mountFunnel(fk); } else renderFunnel(fk);
     window.scrollTo(0, 0);
   }
-  Array.prototype.forEach.call(document.querySelectorAll('#mainTabs .tab'), function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-tab')); }); });
-  Array.prototype.forEach.call(document.querySelectorAll('#funnelBar .fn-btn'), function (b) { b.addEventListener('click', function () { switchFunnel(b.getAttribute('data-f')); }); });
-  window.addEventListener('hashchange', function () { show(location.hash.slice(1) || 'otim'); });
-
-  // header meta
-  var gen = 'Atualizado ' + (D.generatedAtBR || '') + ' (BRT)';
-  $('#genAt').innerHTML = 'Última atualização:<br>' + (D.generatedAtBR || '') + ' (BRT)'; $('#footGen').textContent = gen;
-
-  show(location.hash.slice(1) || 'otim');
+  // embutido na casca padrão Scale (funil.js): a navegação e o período vêm de fora
+  window.POMPEU_APP = {
+    show: function (tab, lo, hi) {
+      if (lo && hi) { STATE[CUR] = { preset: 'custom', lo: lo, hi: hi }; }
+      show(tab);
+    }
+  };
 })();

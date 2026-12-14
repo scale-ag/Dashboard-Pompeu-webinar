@@ -3,74 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Funil de Terça · Live YouTube · FDI</title>
-<meta name="description" content="Captação FDI — Live YouTube. Leadscore A/B/C, Custo por Lead A, taxa de resposta, conversão de página.">
-<link rel="stylesheet" href="styles.css?t=20261214b">
-<link rel="stylesheet" href="theme.css?t=20261214b">
-
-<script>try{var t=localStorage.getItem("dashTheme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<title>Funil de Terça · Webinar Pompeu</title>
+<script>try{if(localStorage.getItem('dm_theme')==='light')document.documentElement.removeAttribute('data-theme')}catch(e){}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="hm.css?t=20261214d">
+<link rel="stylesheet" href="pompeu.css?t=20261214d">
+<link rel="stylesheet" href="funil.css?t=20261214d">
 </head>
 <body>
 <input type="checkbox" id="navToggle">
 <div id="app">
   <aside class="sidebar">
     <div class="logo"><div class="logo-main">Alberto Pompeu</div><div class="logo-sub">Webinar Terça · Live YouTube</div></div>
-    <nav id="mainTabs">
-      <div class="sec">Otimização</div>
-      <button class="tab" data-tab="otim"><span class="ic">◎</span><span class="lb">Otimização</span></button>
-      <button class="tab" data-tab="v2"><span class="ic">⚡</span><span class="lb">Otimização V2</span></button>
-      <button class="tab" data-tab="pages"><span class="ic">▤</span><span class="lb">Visão das Páginas</span></button>
-      <div class="sec">Funil &amp; metas</div>
-      <button class="tab" data-tab="lotes"><span class="ic">◱</span><span class="lb">Funil Terça</span></button>
-      <button class="tab" data-tab="metas"><span class="ic">◈</span><span class="lb">Metas &amp; Plano</span></button>
-      <button class="tab" data-tab="cap30"><span class="ic">▲</span><span class="lb">Captação 30/09</span></button>
-      <button class="tab" data-tab="grupos"><span class="ic">◉</span><span class="lb">Entrada nos Grupos</span></button>
-      <div class="sec">Leads</div>
-      <button class="tab" data-tab="perfil"><span class="ic">◐</span><span class="lb">Perfil do Lead</span></button>
-      <button class="tab" data-tab="resp"><span class="ic">☰</span><span class="lb">Taxa de Resposta</span></button>
-      <button class="tab" data-tab="acomp"><span class="ic">↗</span><span class="lb">Acompanhamento</span></button>
-      <button class="tab" data-tab="leads"><span class="ic">◍</span><span class="lb">Origem dos Leads</span></button>
-      <div class="sec">Vendas</div>
-      <button class="tab" data-tab="roas"><span class="ic">↺</span><span class="lb">ROAS Projetado</span></button>
-      <button class="tab" data-tab="consol"><span class="ic">▦</span><span class="lb">Consolidado</span></button>
-    </nav>
-    <div class="foot">Somente leitura · atualiza ~30 min<br><span id="footGen">—</span></div>
+    <div class="sec">Dashboards</div>
+    <div class="nav-item active" data-page="funil"><span class="ic">◱</span> Funil Terça</div>
+    <div class="nav-item" data-page="metas"><span class="ic">◎</span> Metas &amp; Plano</div>
+    <div class="nav-item" data-page="grupos"><span class="ic">◨</span> Entrada nos Grupos</div>
+    <div class="nav-item" data-page="pages"><span class="ic">▤</span> Visão das Páginas</div>
+    <div class="foot">Somente leitura · atualiza ~30 min<br><span id="buildFoot"></span></div>
   </aside>
 
   <div class="main-area">
     <div class="topbar">
       <label class="ham" for="navToggle" title="Menu">☰</label>
-      <div class="ptitle" id="ptitle">Otimização</div>
+      <div class="ptitle" id="ptitle">Funil Terça</div>
       <div class="sep"></div>
-      <div id="topPeriod"></div>
-      <span class="tax-pill" title="Imposto aplicado só no Meta Ads (Google sem imposto)"><span class="tt"><i></i></span>Imposto Meta ×1,1385</span>
+      <div class="period-picker" id="periodPicker">
+        <button class="btn period-btn" id="periodBtn" aria-haspopup="true" aria-expanded="false">
+          <span class="period-ic">🗓</span>
+          <span class="period-label" id="periodBtnLabel">Selecionar período</span>
+          <span class="period-caret">▾</span>
+        </button>
+        <div class="period-pop" id="periodPop" hidden>
+          <div class="pp-body">
+            <div class="pp-presets" id="ppPresets"></div>
+            <div class="pp-cals">
+              <div class="pp-cal" id="ppCalFrom"></div>
+              <div class="pp-cal" id="ppCalTo"></div>
+            </div>
+          </div>
+          <div class="pp-foot">
+            <div class="pp-range" id="ppRange"></div>
+            <div class="pp-actions">
+              <button class="btn" id="ppCancel">Cancelar</button>
+              <button class="btn primary" id="ppApply">Aplicar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="plat-sw" id="platSw"></div>
+      <button class="btn" id="clearBtn">Remover Filtros</button>
+      <div class="sep"></div>
+      <div class="tax-toggle on" id="taxToggle"><div class="toggle-track"><div class="toggle-thumb"></div></div><span class="toggle-label">Imposto Meta ×1,1385</span></div>
       <button class="btn" id="themeBtn" title="Alternar tema claro/escuro">◐ Tema</button>
       <div class="spacer"></div>
-      <div class="updated" id="genAt">—</div>
-      <button class="btn primary" id="refreshBtn" title="Recarregar com os dados mais recentes">↻ Atualizar</button>
+      <div class="updated" id="updated"></div>
+      <button class="btn primary" id="refreshBtn"><span class="spin">↻</span> Atualizar Dados</button>
     </div>
 
-    <main id="views">
-      <section class="view active" id="view-live"></section>
-    </main>
+    <div class="page-content">
+      <div class="filter-bar" id="filterBar" hidden></div>
 
-    <div class="foot-line"><span>Atualizado automaticamente a cada ~30 min via GitHub Actions + cron-job.org. Somente leitura das planilhas.</span><span>Funil de Terça · FDI · Alberto Pompeu</span></div>
+      <!-- ===================== FUNIL TERÇA ===================== -->
+      <div class="page hm active" id="page-funil">
+        <div id="weekStrip"></div>
+        <h2 class="sec-title">Funil &amp; combinação diária</h2>
+        <div class="grid funnel-grid">
+          <div class="card"><div class="funnel" id="fFunnel"></div>
+            <p class="note"><b>Funil de terça (LIVE YOUTUBE)</b>, Google + Meta. Meta com imposto ×1,1385 (toggle no topo). <b>Visitas</b> = Meta LPV + Google cliques. <b>Lead A</b> = estimado pela fração de A entre quem respondeu a pesquisa. Vendas/Faturamento = FDI atribuído ao lead (e-mail). Variação vs período anterior de mesmo tamanho.</p>
+          </div>
+          <div class="panel">
+            <div class="panel-chart"><h3>Combinação diária</h3><p class="hint">Leads (barras: Google + Meta) · Gasto (vermelha) · CPL e CPL A (eixo próprio).</p><div class="chart-box"><canvas id="fCombo"></canvas></div></div>
+            <div class="tbl-wrap tbl-normal"><table class="dt" id="fDaily"></table></div>
+            <p class="note" style="padding:10px 15px 12px">Heatmap por coluna (custo em vermelho, volume/taxa em verde, ROAS em amarelo) · último dia no topo · <b>clique numa data para filtrar a aba inteira</b> (Ctrl = várias).</p>
+            <div class="hfunnel-wrap"><h3>Funil de captação · do anúncio à venda</h3><p class="hint">Quantas pessoas chegam em cada etapa e a taxa de passagem vinda da etapa anterior.</p><div class="hfunnel-scroll"><div class="hfunnel" id="fHFunnel"></div></div></div>
+          </div>
+        </div>
+
+        <h2 class="sec-title">Visão macro</h2>
+        <div class="macro" id="fMacro"></div>
+
+        <h2 class="sec-title">Indicadores por dia</h2>
+        <div class="funnel-charts">
+          <div class="card"><h3>CPM e CTR por dia</h3><p class="hint">CPM (R$, esq.) · CTR (%, dir.)</p><div class="chart-box chart-sm"><canvas id="fCpmCtr"></canvas></div></div>
+          <div class="card"><h3>CPL por dia · Google × Meta</h3><p class="hint">Custo por lead de cada plataforma</p><div class="chart-box chart-sm"><canvas id="fCplPlat"></canvas></div></div>
+          <div class="card"><h3>Conversão de página e % Lead A por dia</h3><p class="hint">Conv. página = Leads ÷ Visitas · % A = Lead A ÷ Leads</p><div class="chart-box chart-sm"><canvas id="fConv"></canvas></div></div>
+          <div class="card"><h3>CPL A e Taxa de resposta por dia</h3><p class="hint">CPL A (R$, esq.) · Taxa de resposta da pesquisa (%, dir.)</p><div class="chart-box chart-sm"><canvas id="fCplA"></canvas></div></div>
+        </div>
+
+        <h2 class="sec-title">Otimização · Campanha → Conjunto → Anúncio</h2>
+        <p class="note" style="margin-top:-4px">Clique numa linha para filtrar <b>a aba inteira</b> (funil, gráficos, tabela diária e as outras tabelas). Ctrl/⌘ = seleção múltipla. Clique de novo para limpar.</p>
+        <div class="table-chart-pair">
+          <div class="thead-title">Campanhas</div>
+          <div class="tbl-wrap tbl-normal"><table class="dt" id="tCamp"></table></div>
+          <div class="pair-chart"><div class="pc-title">CPL por campanha, por dia</div><canvas id="chCamp"></canvas></div>
+        </div>
+        <div class="table-chart-pair">
+          <div class="thead-title">Conjuntos / Grupos de anúncio</div>
+          <div class="tbl-wrap tbl-normal"><table class="dt" id="tAdset"></table></div>
+          <div class="pair-chart"><div class="pc-title">CPL por conjunto, por dia</div><canvas id="chAdset"></canvas></div>
+        </div>
+        <div class="table-chart-pair">
+          <div class="thead-title">Anúncios</div>
+          <div class="tbl-wrap tbl-double"><table class="dt" id="tAd"></table></div>
+          <div class="pair-chart"><div class="pc-title">CPL por anúncio, por dia</div><canvas id="chAd"></canvas></div>
+        </div>
+      </div>
+
+      <!-- ===================== ABAS DO FUNIL (Metas, Grupos, Páginas) ===================== -->
+      <div class="page" id="page-pompeu">
+        <div id="pompeuRoot"><section class="view active" id="view-live"></section><div id="tooltip" class="chart-tip" hidden></div></div>
+      </div>
+
+      <div class="foot">Atualizado automaticamente a cada ~30 min via GitHub Actions + cron-job.org. Somente leitura das planilhas.</div>
+    </div>
   </div>
 </div>
 
-<div id="tooltip" class="chart-tip" hidden></div>
-
 <script src="data.js?t=202612140707"></script>
-<script src="metas.js?t=20261214b"></script>
-<script src="app.js?t=20261214b"></script>
-<script>
-(function(){
-  var root=document.documentElement;
-  document.getElementById('themeBtn').addEventListener('click',function(){var t=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',t);try{localStorage.setItem('dashTheme',t)}catch(e){}});
-  document.getElementById('refreshBtn').addEventListener('click',function(){location.reload()});
-  function title(){var a=document.querySelector('#mainTabs .tab.active');if(a)document.getElementById('ptitle').textContent=a.querySelector('.lb').textContent;document.getElementById('navToggle').checked=false;}
-  new MutationObserver(title).observe(document.getElementById('mainTabs'),{subtree:true,attributes:true,attributeFilter:['class']});title();
-})();
-</script>
+<script src="metas.js?t=20261214d"></script>
+<script src="app.js?t=20261214d"></script>
+<script src="funil.js?t=20261214d"></script>
 </body>
 </html>
