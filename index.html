@@ -1,55 +1,76 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Funil de Terça · Live YouTube · FDI</title>
 <meta name="description" content="Captação FDI — Live YouTube. Leadscore A/B/C, Custo por Lead A, taxa de resposta, conversão de página.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?t=20261214a">
+<link rel="stylesheet" href="styles.css?t=20261214b">
+<link rel="stylesheet" href="theme.css?t=20261214b">
 
+<script>try{var t=localStorage.getItem("dashTheme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body>
+<input type="checkbox" id="navToggle">
 <div id="app">
-  <div class="glow"></div>
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo-mark">▶</div>
-      <div class="brand-txt">
-        <div class="brand-title">LIVE YOUTUBE</div>
-        <div class="brand-sub">Funil de Terça · Captação · FDI · Alberto Pompeu</div>
-      </div>
-    </div>
-    <nav class="tabs" id="mainTabs">
-      <button class="tab" data-tab="otim">🎯 Otimização</button>
-      <button class="tab" data-tab="v2">⚡ Otimização V2</button>
-      <button class="tab" data-tab="pages">📄 Visão das Páginas</button>
-      <button class="tab" data-tab="cap30">🚀 Captação 30/09</button>
-      <button class="tab" data-tab="lotes">🗓️ Funil Terça</button>
-      <button class="tab" data-tab="metas">💰 Metas & Plano</button>
-      <button class="tab" data-tab="grupos">💬 Entrada nos Grupos</button>
-      <button class="tab" data-tab="roas">↩️ ROAS Projetado</button>
-      <button class="tab" data-tab="perfil">👤 Perfil do Lead</button>
-      <button class="tab" data-tab="resp">📋 Taxa de Resposta</button>
-      <button class="tab" data-tab="acomp">📈 Acompanhamento</button>
-      <button class="tab" data-tab="consol">📊 Consolidado</button>
-      <button class="tab" data-tab="leads">👥 Origem dos Leads</button>
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-main">Alberto Pompeu</div><div class="logo-sub">Webinar Terça · Live YouTube</div></div>
+    <nav id="mainTabs">
+      <div class="sec">Otimização</div>
+      <button class="tab" data-tab="otim"><span class="ic">◎</span><span class="lb">Otimização</span></button>
+      <button class="tab" data-tab="v2"><span class="ic">⚡</span><span class="lb">Otimização V2</span></button>
+      <button class="tab" data-tab="pages"><span class="ic">▤</span><span class="lb">Visão das Páginas</span></button>
+      <div class="sec">Funil &amp; metas</div>
+      <button class="tab" data-tab="lotes"><span class="ic">◱</span><span class="lb">Funil Terça</span></button>
+      <button class="tab" data-tab="metas"><span class="ic">◈</span><span class="lb">Metas &amp; Plano</span></button>
+      <button class="tab" data-tab="cap30"><span class="ic">▲</span><span class="lb">Captação 30/09</span></button>
+      <button class="tab" data-tab="grupos"><span class="ic">◉</span><span class="lb">Entrada nos Grupos</span></button>
+      <div class="sec">Leads</div>
+      <button class="tab" data-tab="perfil"><span class="ic">◐</span><span class="lb">Perfil do Lead</span></button>
+      <button class="tab" data-tab="resp"><span class="ic">☰</span><span class="lb">Taxa de Resposta</span></button>
+      <button class="tab" data-tab="acomp"><span class="ic">↗</span><span class="lb">Acompanhamento</span></button>
+      <button class="tab" data-tab="leads"><span class="ic">◍</span><span class="lb">Origem dos Leads</span></button>
+      <div class="sec">Vendas</div>
+      <button class="tab" data-tab="roas"><span class="ic">↺</span><span class="lb">ROAS Projetado</span></button>
+      <button class="tab" data-tab="consol"><span class="ic">▦</span><span class="lb">Consolidado</span></button>
     </nav>
-    <div class="meta-info">
-      <span class="tax-badge" title="Imposto aplicado só no Meta Ads">Meta ×1,1385</span>
-      <span class="gen" id="genAt">—</span>
+    <div class="foot">Somente leitura · atualiza ~30 min<br><span id="footGen">—</span></div>
+  </aside>
+
+  <div class="main-area">
+    <div class="topbar">
+      <label class="ham" for="navToggle" title="Menu">☰</label>
+      <div class="ptitle" id="ptitle">Otimização</div>
+      <div class="sep"></div>
+      <div id="topPeriod"></div>
+      <span class="tax-pill" title="Imposto aplicado só no Meta Ads (Google sem imposto)"><span class="tt"><i></i></span>Imposto Meta ×1,1385</span>
+      <button class="btn" id="themeBtn" title="Alternar tema claro/escuro">◐ Tema</button>
+      <div class="spacer"></div>
+      <div class="updated" id="genAt">—</div>
+      <button class="btn primary" id="refreshBtn" title="Recarregar com os dados mais recentes">↻ Atualizar</button>
     </div>
-  </header>
 
-  <main id="views">
-    <section class="view active" id="view-live"></section>
-  </main>
+    <main id="views">
+      <section class="view active" id="view-live"></section>
+    </main>
 
-  <footer class="foot">
-    <span>Live YouTube · FDI · dashboard somente-leitura · atualiza a cada 30 min</span>
-    <span id="footGen">—</span>
-  </footer>
+    <div class="foot-line"><span>Atualizado automaticamente a cada ~30 min via GitHub Actions + cron-job.org. Somente leitura das planilhas.</span><span>Funil de Terça · FDI · Alberto Pompeu</span></div>
+  </div>
 </div>
 
 <div id="tooltip" class="chart-tip" hidden></div>
 
 <script src="data.js?t=202612140637"></script>
-<script src="metas.js?t=20261214a"></script>
-<script src="app.js?t=20261214a"></script>
+<script src="metas.js?t=20261214b"></script>
+<script src="app.js?t=20261214b"></script>
+<script>
+(function(){
+  var root=document.documentElement;
+  document.getElementById('themeBtn').addEventListener('click',function(){var t=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',t);try{localStorage.setItem('dashTheme',t)}catch(e){}});
+  document.getElementById('refreshBtn').addEventListener('click',function(){location.reload()});
+  function title(){var a=document.querySelector('#mainTabs .tab.active');if(a)document.getElementById('ptitle').textContent=a.querySelector('.lb').textContent;document.getElementById('navToggle').checked=false;}
+  new MutationObserver(title).observe(document.getElementById('mainTabs'),{subtree:true,attributes:true,attributeFilter:['class']});title();
+})();
+</script>
+</body>
+</html>

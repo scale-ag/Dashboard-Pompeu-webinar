@@ -217,6 +217,8 @@
     }
     host.innerHTML = periodBar(key) + '<div id="fbody-' + key + '"></div>';
     wirePeriod(key, minD, maxD);
+    var slot = document.getElementById('topPeriod'), pbEl = document.getElementById('pb-' + key);
+    if (slot && pbEl) slot.appendChild(pbEl);   // barra de período mora na topbar (padrão visual Scale)
     renderFunnel(key);
   }
 
@@ -2433,7 +2435,7 @@
     } else {
       top = '<div class="mt-cards' + (C.plan ? '' : ' one') + '">' + mtCard('t', C, L) + (C.plan ? mtCard('g', C, L) + mtCard('m', C, L) : '') + '</div>' +
         '<div class="chart-card" style="margin-top:14px"><div class="chart-head"><h4>📈 Investimento acumulado na semana × plano</h4><div class="legend">' +
-        (C.plan ? '<span><i style="background:var(--goog)"></i>Google</span><span><i style="background:var(--meta)"></i>Meta</span>' : '') + '<span><i style="background:var(--acc)"></i>Total</span><span style="color:var(--muted2)">— real · - - plano original · ··· replanejado</span></div></div><div id="ch-mt-cum"></div></div>';
+        (C.plan ? '<span><i style="background:var(--goog)"></i>Google</span><span><i style="background:var(--meta)"></i>Meta</span>' : '') + '<span><i style="background:var(--aqua, var(--acc))"></i>Total</span><span style="color:var(--muted2)">— real · - - plano original · ··· replanejado</span></div></div><div id="ch-mt-cum"></div></div>';
     }
     return banner + top + mtSplit(L, fc, C) + (L.goal ? lotePlanSection(L, fc, C.today) : '') + mtHistory(fc);
   }
@@ -2450,10 +2452,10 @@
       var pG = C.plan.map(function (p) { return p[0]; }), pM = C.plan.map(function (p) { return p[1]; });
       ser.push({ col: 'var(--goog)', real: cum(realG), plan: cum(pG), adj: cum(C.adjG) });
       ser.push({ col: 'var(--meta)', real: cum(realM), plan: cum(pM), adj: cum(C.adjM) });
-      ser.push({ col: 'var(--acc)', real: cum(realT), plan: cum(pG.map(function (v, i) { return v + pM[i]; })), adj: cum(C.adjG.map(function (v, i) { return v + C.adjM[i]; })) });
+      ser.push({ col: 'var(--aqua, var(--acc))', real: cum(realT), plan: cum(pG.map(function (v, i) { return v + pM[i]; })), adj: cum(C.adjG.map(function (v, i) { return v + C.adjM[i]; })) });
     } else {
       var lin = C.days.map(function () { return L.goal / 7; });
-      ser.push({ col: 'var(--acc)', real: cum(realT), plan: cum(lin), adj: null });
+      ser.push({ col: 'var(--aqua, var(--acc))', real: cum(realT), plan: cum(lin), adj: null });
     }
     var max = 1; ser.forEach(function (s) { max = Math.max(max, s.real[n - 1], s.plan[n - 1], s.adj ? s.adj[n - 1] : 0); });
     max *= 1.06;
@@ -2684,7 +2686,7 @@
 
   // header meta
   var gen = 'Atualizado ' + (D.generatedAtBR || '') + ' (BRT)';
-  $('#genAt').textContent = gen; $('#footGen').textContent = gen;
+  $('#genAt').innerHTML = 'Última atualização:<br>' + (D.generatedAtBR || '') + ' (BRT)'; $('#footGen').textContent = gen;
 
   show(location.hash.slice(1) || 'otim');
 })();
