@@ -59,6 +59,8 @@ $CAMP_QUA          = 'QUARTA'          # 04/12: funil NOVO 'Quarta' (webinar de 
 $QUA_FROM          = '2026-12-03'      # 1a campanha do funil quarta
 $G_LEADS_QUA       = 'v10'             # leads do funil quarta (tag WBN-2026-SEMANAL-QUA-*), filtrados pela utm_campaign
 $CAMP_SEG2         = 'SEGUNDA'         # 16/12: funil NOVO de SEGUNDA (webinar na segunda) = toda campanha com SEGUNDA no nome -> fora do live/terca
+$G_LEADS_SEG2      = 1064639048        # 16/12: leads do funil segunda = aba V10 (gid 1064639048) da planilha de leads
+$TAG_SEG2          = 'WBN-2026-SEMANAL-SEG-'   # ...tag WBN-2026-SEMANAL-SEG-1, -2... (NAO pega as antigas WBN-2026-SEMANAL-SEGUNDA-*)
 $CAMP_EXCL_LIVE    = "$CAMP_PERP;$CAMP_QUA;$CAMP_SEG2"   # funis que saem do live/terca
 $CAMP_LIVE_ANY      = 'WBNDIARIO'    # 22/10: QUALQUER campanha WBN-DIARIO entra no funil live...
 $CAMP_LIVE_ANY_FROM = '2026-10-01'   # ...mas so a partir desta data (antes disso WBN-DIARIO = funis velhos 2DIAS/CALC/URL-Investimentos)
@@ -878,11 +880,11 @@ $live = Finalize-Funnel $liveI 0 $false  # LIVE YOUTUBE: SEM dropLeadless — ca
 $cap30I = Build-Funnel 'cap30' 'WBN-2026-SEMANAL' $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_LIVE2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_LIVE $CAMP_EXCL_LIVE 5 7 '' $CAMP_LIVE -leadCampMustNot $CAMP_EXCL_LIVE -googUnifyCamp $CAMP_LIVE_GOOG_UNIFY -dedupEmail $true -dateFrom $CAP30_FROM -googUnifyExcept $CAMP_LIVE_GOOG_KEEP -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -campAny $CAMP_LIVE_ANY -campAnyFrom $CAMP_LIVE_ANY_FROM -googId $QID_GOOG_DIARIO
 $cap30 = Finalize-Funnel $cap30I 0 $false
 # (funis Segunda/perpetuo antigos e Quarta removidos desta dash)
-# FUNIL SEGUNDA (novo, 16/12): mesmas queries do live (Meta+Google), SO campanhas com SEGUNDA no nome; leads v8+v9
-#   filtrados pela utm_campaign (SEGUNDA). Captacao pura: sem pesquisa/leadscore, sem curinga WBN-DIARIO.
+# FUNIL SEGUNDA (novo, 16/12): mesmas queries do live (Meta+Google), SO campanhas com SEGUNDA no nome; leads da aba V10
+#   (gid 1064639048) filtrados pela TAG WBN-2026-SEMANAL-SEG-*. Captacao pura: sem pesquisa/leadscore, sem curinga WBN-DIARIO.
 $seg2 = $null
 try {
-  $seg2I = Build-Funnel 'seg2' 'WBN-2026-SEMANAL' $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_LIVE $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' $CAMP_SEG2 -leadCampMustNot "$CAMP_PERP;$CAMP_QUA" -dedupEmail $true -gLeads2 $G_LEADS_LIVE2 -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO
+  $seg2I = Build-Funnel 'seg2' $TAG_SEG2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO
   $seg2 = Finalize-Funnel $seg2I 0 $false
 } catch { Write-Host "   [seg2] FALHOU: $_" }
 $diagSeg = @()   # diagnostico 16/12 removido: leads do funil segunda ainda nao aparecem nas abas v8..v11
