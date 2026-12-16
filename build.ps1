@@ -884,28 +884,22 @@ $cap30 = Finalize-Funnel $cap30I 0 $false
 #   (gid 1064639048) filtrados pela TAG WBN-2026-SEMANAL-SEG-*. Captacao pura: sem pesquisa/leadscore, sem curinga WBN-DIARIO.
 $seg2 = $null
 try {
-  $seg2I = Build-Funnel 'seg2' $TAG_SEG2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO
+  # Aba V10 do funil segunda tem layout NOVO (21 col): 0 Nome,1 Email,2 Fone,3 -,4 path,5 url,6 Tag,7 utm_source,
+  #   8 utm_term (conjunto "AUTO | ... | AD_xxx"),9 utm_content,10 posicionamento,11 utm_campaign,...,18 ISO,20 dd/MM/yyyy.
+  #   Converte p/ o layout v (Nome,Email,WhatsApp,Tag,src,medium,campaign,term,content,Timestamp); conjunto vai em medium E term.
+  $segRows = New-Object System.Collections.ArrayList
+  foreach ($r in (Read-Rows (Get-Csv $LID $G_LEADS_SEG2 'seg2_v10raw'))) {
+    if ($r.Count -lt 21 -or $r[6].IndexOf($TAG_SEG2) -lt 0) { continue }
+    $term = $r[8].Trim(); $cont = $r[9].Trim()
+    if ($cont -eq '' -and $term.IndexOf('|') -ge 0) { $cont = $term.Substring($term.LastIndexOf('|') + 1).Trim() }
+    $ts = $r[20].Trim(); if ($ts.Length -lt 10 -and $r[18] -match '^(\d{4})-(\d{2})-(\d{2})') { $ts = "$($matches[3])/$($matches[2])/$($matches[1])" }
+    [void]$segRows.Add(@($r[0], $r[1], $r[2], $r[6], $r[7], $term, $r[11], $term, $cont, $ts))
+  }
+  Write-Host "   [seg2] V10 layout novo: $($segRows.Count) leads com tag $TAG_SEG2"
+  $seg2I = Build-Funnel 'seg2' $TAG_SEG2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO -extraLeadRows $segRows
   $seg2 = Finalize-Funnel $seg2I 0 $false
 } catch { Write-Host "   [seg2] FALHOU: $_" }
 $diagSeg = @()
-try {   # diag 16/12: formato da aba V10 (sem dados pessoais: so tag, data, fonte, campanha)
-  $fx = Join-Path $dataDir 'seg2_leads.csv'
-  if (Test-Path $fx) {
-    $lines = [System.IO.File]::ReadAllLines($fx, [Text.Encoding]::UTF8)
-    $rx = Read-Rows $fx; $nSeg = 0; $tail = @()
-    foreach ($r in $rx) { if ($r.Count -gt 3 -and $r[3].IndexOf('SEMANAL-SEG-') -ge 0) { $nSeg++; $tail += , @{ n = $r.Count; tag = $r[3]; src = $(if ($r.Count -gt 4) { $r[4] } else { '' }); camp = $(if ($r.Count -gt 6) { $r[6] } else { '' }); ts = $(if ($r.Count -gt 9) { $r[9] } else { '' }); ts2 = $(if ($r.Count -gt 10) { $r[10] } else { '' }) } } }
-    $ext = 0; $extS = @{}; $anySeg = 0; $lastTs = ''
-    foreach ($r in $rx) {
-      for ($k = 10; $k -lt $r.Count; $k++) { if ($r[$k].Trim() -ne '') { $ext++; if ($r[$k] -match 'WBN|^\d{2}/\d{2}/\d{4}|^\d{4}-\d{2}-\d{2}|facebook|google|ig') { $kk = "c$k=" + $r[$k].Substring(0, [Math]::Min(40, $r[$k].Length)); $extS[$kk] = 1 }; break } }
-      if (($r -join ' ').IndexOf('SEMANAL-SEG-') -ge 0) { $anySeg++
-        if ($anySeg -le 3) { $shape = @(); for ($k = 0; $k -lt $r.Count; $k++) { $v = $r[$k]
-            $t = if ($v -eq '') { '-' } elseif ($v -match '@') { 'EMAIL' } elseif ($v -match '^\+?\d[\d\s()-]{7,}$') { 'FONE' } elseif ($k -le 2) { 'TXT' } else { $v.Substring(0, [Math]::Min(45, $v.Length)) }
-            $shape += "$k=$t" }; $tail += , ($shape -join ' | ') } }
-      if ($r.Count -gt 9 -and $r[9] -ne '') { $lastTs = $r[9] }
-    }
-    $diagSeg = @(@{ lines = $lines.Length; hdr = $lines[0]; rows = $rx.Count; nSeg = $nSeg; anySeg = $anySeg; ext = $ext; lastTs = $lastTs; extSample = @($extS.Keys | Select-Object -Last 12); sample = @($tail | Select-Object -Last 6) })
-  }
-} catch { $diagSeg = @(@{ err = "$_" }) }
 
 # ---- dimension metadata (labels + peso) ---------------------------------
 $DIMS = @(
