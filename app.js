@@ -340,7 +340,7 @@
         dview = weekNav(LOTES, LOTE_SEL) + loteView(LOTE_SEL, st.lo, st.hi);
       } else if (sub === 'metas') {
         if (!loteByKey(LOTE_SEL)) LOTE_SEL = weekDefault(LOTES);
-        dview = weekNav(LOTES, LOTE_SEL) + metasView(LOTE_SEL);
+        dview = mtFkNav() + weekNav(LOTES, LOTE_SEL) + metasView(LOTE_SEL);
       } else if (sub === 'grupos') {
         dview = gruposView(st.lo, st.hi);
       } else if (sub === 'pages') {
@@ -360,7 +360,7 @@
         (edBadge ? '<div class="ed-badge-wrap">' + edBadge + '</div>' : '') +
         (sub === 'consol' || sub === 'acomp' || sub === 'resp' || sub === 'v2' || sub === 'leads' || sub === 'cap30' || sub === 'pages' || sub === 'lotes' || sub === 'metas' || sub === 'grupos' || (sub === 'perfil' && hasScore) ? '' : kpiRow(key, a, false)) + dview;
       if (sub === 'v2') mountV2();
-      if (sub === 'lotes' || sub === 'metas' || sub === 'grupos') Array.prototype.forEach.call(body.querySelectorAll('.lote-btn'), function (b) { b.addEventListener('click', function () { if (sub === 'grupos') GRP_SEL = b.getAttribute('data-lote'); else LOTE_SEL = b.getAttribute('data-lote'); renderFunnel(CUR); }); });
+      if (sub === 'lotes' || sub === 'metas' || sub === 'grupos') Array.prototype.forEach.call(body.querySelectorAll('.lote-btn:not(.mt-fk)'), function (b) { b.addEventListener('click', function () { if (sub === 'grupos') GRP_SEL = b.getAttribute('data-lote'); else LOTE_SEL = b.getAttribute('data-lote'); renderFunnel(CUR); }); });
       if (sub === 'metas') mountMetas();
       if (sub === 'grupos') grpChart($('#ch-grp'), GRP_G || []);
       if (sub === 'leads') orgDaily($('#ch-org'), ORG_G.days, ORG_G.topN, ORG_G.srcColor);
@@ -2096,7 +2096,18 @@
     }
     return list;
   }
-  var LOTES = extendWeeks((window.METAS_TERCA || []).slice(), 's', 'Webinar');   // metas/plano por semana: editar metas.js
+  var LOTES_TER = extendWeeks((window.METAS_TERCA || []).slice(), 's', 'Webinar');   // metas/plano por semana: editar metas.js
+  var LOTES_SEG = (window.METAS_SEGUNDA || []).length ? extendWeeks((window.METAS_SEGUNDA || []).slice(), 'g', 'Segunda') : [];   // funil segunda (semana ter→seg)
+  var LOTES = LOTES_TER;
+  var MT_WANT = 'ter', MT_FK = 'ter', LOTE_SEL_BY = { ter: null, seg: null };   // aba Metas & Plano: qual funil (terça/segunda)
+  function mtUse(fk) {   // troca o funil da aba Metas & Plano (semanas + dados)
+    if (fk === 'seg' && !LOTES_SEG.length) fk = 'ter';
+    LOTE_SEL_BY[MT_FK] = LOTE_SEL; MT_FK = fk; LOTES = fk === 'seg' ? LOTES_SEG : LOTES_TER; LOTE_SEL = LOTE_SEL_BY[fk];
+  }
+  function mtFkNav() {
+    var b = function (k, t) { return '<button class="lote-btn mt-fk' + (MT_FK === k ? ' on' : '') + '" data-fk="' + k + '">' + t + '</button>'; };
+    return '<div class="lote-nav"><span class="lote-nav-l">Funil:</span>' + b('ter', 'Funil Terça<span>webinar terça · semana qua→ter</span>') + (LOTES_SEG.length ? b('seg', 'Funil Segunda<span>webinar segunda · semana ter→seg</span>') : '') + '</div>';
+  }
   // sub-abas por semana nas abas Funil Terça e Funil Segunda (pedido 28/10: não abrir uma aba de topo por semana)
   function weekDefault(list) {
     var t = weekToday(), k = list[0].key;
@@ -2269,7 +2280,7 @@
     return { from: from, to: to, filt: (from > L.from || to < natTo) ? ' <b style="color:var(--acc)">· filtrado ' + dfmt(from) + '–' + dfmt(to) + '</b>' : '' };
   }
   // lote = janela de data do funil cap30 (captação v9 dedupada, fonte certa p/ as semanas atuais); key própria p/ sort/expand independente
-  function loteFn(key) { var f = (D.cap30 && arr(D.cap30.grain).length) ? D.cap30 : D.live; return { key: key, grain: f.grain, daily: f.daily }; }
+  function loteFn(key) { var f = (MT_FK === 'seg' && D.seg2) ? D.seg2 : ((D.cap30 && arr(D.cap30.grain).length) ? D.cap30 : D.live); return { key: MT_FK + key, grain: f.grain, daily: f.daily }; }
   function loteView(key, lo, hi) {
     var L = loteByKey(key); if (!L) return '';
     var fc = loteFn(key);
@@ -2527,6 +2538,7 @@
   function mountMetas() {
     mtCumChart(document.getElementById('ch-mt-cum'));
     mtHistChart(document.getElementById('ch-mt-hist'));
+    Array.prototype.forEach.call(document.querySelectorAll('.mt-fk'), function (b) { b.addEventListener('click', function () { MT_WANT = b.getAttribute('data-fk'); mtUse(MT_WANT); renderFunnel(CUR); }); });
     Array.prototype.forEach.call(document.querySelectorAll('.mt-hrow'), function (r) { r.addEventListener('click', function () { LOTE_SEL = r.getAttribute('data-lote'); renderFunnel(CUR); window.scrollTo(0, 0); }); });
   }
 
@@ -2656,6 +2668,8 @@
   var CUR = 'live';   // funil único da dash: Live YouTube
   function show(tab) {
     var subs = { otim: 1, roas: 1, perfil: 1, resp: 1, acomp: 1, consol: 1, v2: 1, leads: 1, cap30: 1, pages: 1, lotes: 1, metas: 1, grupos: 1 };
+    if (tab !== 'metas' && MT_FK !== 'ter') mtUse('ter');
+    if (tab === 'metas' && MT_FK !== MT_WANT) mtUse(MT_WANT);
     if (loteByKey(tab)) { LOTE_SEL = tab; tab = 'lotes'; }   // link #s2/#s5 -> aba Funil Terça na semana certa
     if (!subs[tab]) tab = 'otim';
     Array.prototype.forEach.call(document.querySelectorAll('#mainTabs .tab'), function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
@@ -2683,6 +2697,7 @@
     show: function (tab, lo, hi) {
       if (lo && hi) { STATE[CUR] = { preset: 'custom', lo: lo, hi: hi }; }
       show(tab);
-    }
+    },
+    metasFunnel: function (fk) { MT_WANT = fk === 'seg' ? 'seg' : 'ter'; }
   };
 })();

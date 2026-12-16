@@ -590,6 +590,7 @@ function setPage(p,noRender){
   if(!PAGES[p]) p='funil';
   const prevFK=FK, nk=p==='segunda'?'seg':'ter';
   STATE.page=p;
+  if(p==='metas'&&window.POMPEU_APP&&window.POMPEU_APP.metasFunnel) window.POMPEU_APP.metasFunnel(FK);   /* Metas abre no funil que estava sendo visto */
   if(nk!==prevFK){ useFunnel(nk); STATE.selC.clear(); STATE.selA.clear(); STATE.selAd.clear(); STATE.selDays.clear(); applyPreset('semana'); }
   const nt=document.getElementById('funilNote'); if(nt) nt.innerHTML=nt.innerHTML.replace(/(terça|segunda)/,FUNNELS[FK].name);
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===p));

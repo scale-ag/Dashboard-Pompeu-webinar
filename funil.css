@@ -54,3 +54,4 @@ body.pg-pompeu .plat-sw, body.pg-pompeu #taxToggle{display:none}
 @media (max-width:1760px){ .topbar .updated{display:none} }
 .topbar{flex-wrap:nowrap} .topbar .ptitle{flex:0 0 auto}
 @media (max-width:1280px){ .topbar{flex-wrap:wrap} }
+body.pg-pompeu .week-sel{display:none}
