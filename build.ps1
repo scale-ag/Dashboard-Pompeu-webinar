@@ -897,7 +897,10 @@ try {   # diag 16/12: formato da aba V10 (sem dados pessoais: so tag, data, font
     $ext = 0; $extS = @{}; $anySeg = 0; $lastTs = ''
     foreach ($r in $rx) {
       for ($k = 10; $k -lt $r.Count; $k++) { if ($r[$k].Trim() -ne '') { $ext++; if ($r[$k] -match 'WBN|^\d{2}/\d{2}/\d{4}|^\d{4}-\d{2}-\d{2}|facebook|google|ig') { $kk = "c$k=" + $r[$k].Substring(0, [Math]::Min(40, $r[$k].Length)); $extS[$kk] = 1 }; break } }
-      if (($r -join ' ').IndexOf('SEMANAL-SEG-') -ge 0) { $anySeg++ }
+      if (($r -join ' ').IndexOf('SEMANAL-SEG-') -ge 0) { $anySeg++
+        if ($anySeg -le 3) { $shape = @(); for ($k = 0; $k -lt $r.Count; $k++) { $v = $r[$k]
+            $t = if ($v -eq '') { '-' } elseif ($v -match '@') { 'EMAIL' } elseif ($v -match '^\+?\d[\d\s()-]{7,}$') { 'FONE' } elseif ($k -le 2) { 'TXT' } else { $v.Substring(0, [Math]::Min(45, $v.Length)) }
+            $shape += "$k=$t" }; $tail += , ($shape -join ' | ') } }
       if ($r.Count -gt 9 -and $r[9] -ne '') { $lastTs = $r[9] }
     }
     $diagSeg = @(@{ lines = $lines.Length; hdr = $lines[0]; rows = $rx.Count; nSeg = $nSeg; anySeg = $anySeg; ext = $ext; lastTs = $lastTs; extSample = @($extS.Keys | Select-Object -Last 12); sample = @($tail | Select-Object -Last 6) })
