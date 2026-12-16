@@ -894,7 +894,13 @@ try {   # diag 16/12: formato da aba V10 (sem dados pessoais: so tag, data, font
     $lines = [System.IO.File]::ReadAllLines($fx, [Text.Encoding]::UTF8)
     $rx = Read-Rows $fx; $nSeg = 0; $tail = @()
     foreach ($r in $rx) { if ($r.Count -gt 3 -and $r[3].IndexOf('SEMANAL-SEG-') -ge 0) { $nSeg++; $tail += , @{ n = $r.Count; tag = $r[3]; src = $(if ($r.Count -gt 4) { $r[4] } else { '' }); camp = $(if ($r.Count -gt 6) { $r[6] } else { '' }); ts = $(if ($r.Count -gt 9) { $r[9] } else { '' }); ts2 = $(if ($r.Count -gt 10) { $r[10] } else { '' }) } } }
-    $diagSeg = @(@{ lines = $lines.Length; hdr = $lines[0]; rows = $rx.Count; nSeg = $nSeg; sample = @($tail | Select-Object -Last 6) })
+    $ext = 0; $extS = @{}; $anySeg = 0; $lastTs = ''
+    foreach ($r in $rx) {
+      for ($k = 10; $k -lt $r.Count; $k++) { if ($r[$k].Trim() -ne '') { $ext++; if ($r[$k] -match 'WBN|^\d{2}/\d{2}/\d{4}|^\d{4}-\d{2}-\d{2}|facebook|google|ig') { $kk = "c$k=" + $r[$k].Substring(0, [Math]::Min(40, $r[$k].Length)); $extS[$kk] = 1 }; break } }
+      if (($r -join ' ').IndexOf('SEMANAL-SEG-') -ge 0) { $anySeg++ }
+      if ($r.Count -gt 9 -and $r[9] -ne '') { $lastTs = $r[9] }
+    }
+    $diagSeg = @(@{ lines = $lines.Length; hdr = $lines[0]; rows = $rx.Count; nSeg = $nSeg; anySeg = $anySeg; ext = $ext; lastTs = $lastTs; extSample = @($extS.Keys | Select-Object -Last 12); sample = @($tail | Select-Object -Last 6) })
   }
 } catch { $diagSeg = @(@{ err = "$_" }) }
 
