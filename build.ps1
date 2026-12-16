@@ -58,7 +58,8 @@ $PERP_FROM         = '2026-10-27'      # 1a campanha perpetuo (Meta 27/10)
 $CAMP_QUA          = 'QUARTA'          # 04/12: funil NOVO 'Quarta' (webinar de quarta) = campanhas 'FUNIL QUARTA'/'FUNIL_QUARTA'/'WBN-QUARTA' -> fora do live
 $QUA_FROM          = '2026-12-03'      # 1a campanha do funil quarta
 $G_LEADS_QUA       = 'v10'             # leads do funil quarta (tag WBN-2026-SEMANAL-QUA-*), filtrados pela utm_campaign
-$CAMP_EXCL_LIVE    = "$CAMP_PERP;$CAMP_QUA"   # funis que saem do live/terca
+$CAMP_SEG2         = 'SEGUNDA'         # 16/12: funil NOVO de SEGUNDA (webinar na segunda) = toda campanha com SEGUNDA no nome -> fora do live/terca
+$CAMP_EXCL_LIVE    = "$CAMP_PERP;$CAMP_QUA;$CAMP_SEG2"   # funis que saem do live/terca
 $CAMP_LIVE_ANY      = 'WBNDIARIO'    # 22/10: QUALQUER campanha WBN-DIARIO entra no funil live...
 $CAMP_LIVE_ANY_FROM = '2026-10-01'   # ...mas so a partir desta data (antes disso WBN-DIARIO = funis velhos 2DIAS/CALC/URL-Investimentos)
 # UNIFICACAO GOOGLE (25/09): cliente subiu campanha com nome certo mas UTM errada (gasto numa campanha,
@@ -876,7 +877,28 @@ $live = Finalize-Funnel $liveI 0 $false  # LIVE YOUTUBE: SEM dropLeadless — ca
 # CAP30: aba "Captacao 30/09" — SO a v9, gasto+leads a partir de 30/09 ($CAP30_FROM). Captacao pura (CPL), sem pesquisa/leadscore. Nao entra na Attribute-Sales (sem ROAS).
 $cap30I = Build-Funnel 'cap30' 'WBN-2026-SEMANAL' $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_LIVE2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_LIVE $CAMP_EXCL_LIVE 5 7 '' $CAMP_LIVE -leadCampMustNot $CAMP_EXCL_LIVE -googUnifyCamp $CAMP_LIVE_GOOG_UNIFY -dedupEmail $true -dateFrom $CAP30_FROM -googUnifyExcept $CAMP_LIVE_GOOG_KEEP -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -campAny $CAMP_LIVE_ANY -campAnyFrom $CAMP_LIVE_ANY_FROM -googId $QID_GOOG_DIARIO
 $cap30 = Finalize-Funnel $cap30I 0 $false
-# (funis Segunda/perpetuo e Quarta removidos desta dash: so o funil de terca)
+# (funis Segunda/perpetuo antigos e Quarta removidos desta dash)
+# FUNIL SEGUNDA (novo, 16/12): mesmas queries do live (Meta+Google), SO campanhas com SEGUNDA no nome; leads v8+v9
+#   filtrados pela utm_campaign (SEGUNDA). Captacao pura: sem pesquisa/leadscore, sem curinga WBN-DIARIO.
+$seg2 = $null
+try {
+  $seg2I = Build-Funnel 'seg2' 'WBN-2026-SEMANAL' $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_LIVE $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' $CAMP_SEG2 -leadCampMustNot "$CAMP_PERP;$CAMP_QUA" -dedupEmail $true -gLeads2 $G_LEADS_LIVE2 -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO
+  $seg2 = Finalize-Funnel $seg2I 0 $false
+} catch { Write-Host "   [seg2] FALHOU: $_" }
+# Diagnostico: em quais abas de leads aparecem leads com SEGUNDA (tag ou utm_campaign) -> payload.diagSeg
+$diagSeg = @()
+foreach ($tab in @('v8', 'v9', 'v10', 'v11', 'v12')) {
+  try {
+    $fx = Get-Csv $LID $tab "diag_$tab"
+    $hdr = ([System.IO.File]::ReadLines($fx) | Select-Object -First 1)
+    $rx = Read-Rows $fx; $cnt = 0; $tags = @{}; $camps = @{}; $last = ''
+    foreach ($r in $rx) { if ($r.Count -lt 7) { continue }
+      $j = ($r[3] + ' ' + $r[6]).ToUpperInvariant()
+      if ($j.IndexOf('SEGUNDA') -ge 0) { $cnt++; $tags[$r[3]] = 1 + [int]$tags[$r[3]]; $camps[$r[6]] = 1 + [int]$camps[$r[6]]; if ($r.Count -gt 9) { $last = $r[9] } } }
+    $diagSeg += @{ tab = $tab; rows = $rx.Count; hdr = ([string]$hdr).Substring(0, [Math]::Min(160, ([string]$hdr).Length)); seg = $cnt; last = $last
+      tags = @($tags.Keys | Select-Object -First 8); camps = @($camps.Keys | Select-Object -First 8) }
+  } catch { $diagSeg += @{ tab = $tab; err = "$_" } }
+}
 
 # ---- dimension metadata (labels + peso) ---------------------------------
 $DIMS = @(
@@ -1127,6 +1149,8 @@ $payload = @{
   names         = @{ c = @($CampArr.ToArray()); s = @($SetArr.ToArray()); a = @($AdArr.ToArray()); src = @($SrcArr.ToArray()); med = @($MedArr.ToArray()) }
   live          = FunnelPayload $live
   cap30         = FunnelPayload $cap30
+  seg2          = $(if ($null -ne $seg2) { FunnelPayload $seg2 } else { $null })
+  diagSeg       = @($diagSeg)
   orgLeads      = $orgLeads
   grupos        = $grupos
   pesquisa      = @{
