@@ -50,5 +50,8 @@ window.METAS_TERCA = [
     // S10: meta R$100k (Google 75k + Meta 25k c/ imposto), plano do cliente 13/12. Qua+Qui vieram juntos (G 10.494 / M 646) -> dividi pelo gasto real de cada dia.
     //   O replan automático reajusta dom/seg/ter pelo que já foi gasto (total por plataforma fixo).
     { key: 's10', label: 'Webinar S10', from: '2026-12-09', to: '2026-12-15', de: 'qua 09/12', ate: 'ter 15/12 (até a aula)', goal: 100000,
-      plan: [[7466, 621], [3028, 25], [11350, 4300], [13350, 5050], [14200, 5350], [17850, 6750], [7756, 2904]], planNote: 'meta R$ 100 mil · plano do cliente 13/12' }
+      plan: [[7466, 621], [3028, 25], [11350, 4300], [13350, 5050], [14200, 5350], [17850, 6750], [7756, 2904]], planNote: 'meta R$ 100 mil · plano do cliente 13/12' },
+    // S11 (qua 16/12 → ter 22/12): meta R$100k (Google 85k + Meta 15k c/ imposto), plano do cliente 16/12.
+    { key: 's11', label: 'Webinar S11', from: '2026-12-16', to: '2026-12-22', de: 'qua 16/12', ate: 'ter 22/12 (até a aula)', goal: 100000,
+      plan: [[9350, 1650], [10200, 1800], [11050, 1950], [12750, 2250], [14450, 2550], [18700, 3300], [8500, 1500]], planNote: 'meta R$ 100 mil · plano do cliente 16/12' }
   ];
