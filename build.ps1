@@ -887,7 +887,16 @@ try {
   $seg2I = Build-Funnel 'seg2' $TAG_SEG2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO
   $seg2 = Finalize-Funnel $seg2I 0 $false
 } catch { Write-Host "   [seg2] FALHOU: $_" }
-$diagSeg = @()   # diagnostico 16/12 removido: leads do funil segunda ainda nao aparecem nas abas v8..v11
+$diagSeg = @()
+try {   # diag 16/12: formato da aba V10 (sem dados pessoais: so tag, data, fonte, campanha)
+  $fx = Join-Path $dataDir 'seg2_leads.csv'
+  if (Test-Path $fx) {
+    $lines = [System.IO.File]::ReadAllLines($fx, [Text.Encoding]::UTF8)
+    $rx = Read-Rows $fx; $nSeg = 0; $tail = @()
+    foreach ($r in $rx) { if ($r.Count -gt 3 -and $r[3].IndexOf('SEMANAL-SEG-') -ge 0) { $nSeg++; $tail += , @{ n = $r.Count; tag = $r[3]; src = $(if ($r.Count -gt 4) { $r[4] } else { '' }); camp = $(if ($r.Count -gt 6) { $r[6] } else { '' }); ts = $(if ($r.Count -gt 9) { $r[9] } else { '' }); ts2 = $(if ($r.Count -gt 10) { $r[10] } else { '' }) } } }
+    $diagSeg = @(@{ lines = $lines.Length; hdr = $lines[0]; rows = $rx.Count; nSeg = $nSeg; sample = @($tail | Select-Object -Last 6) })
+  }
+} catch { $diagSeg = @(@{ err = "$_" }) }
 
 # ---- dimension metadata (labels + peso) ---------------------------------
 $DIMS = @(
