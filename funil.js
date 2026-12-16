@@ -250,13 +250,13 @@ function cplDimChart(id,rows,key,nameFn){
   const K=(c,d)=>c+'|'+d, sp={}, ld={};
   rows.forEach(r=>{ const k=K(r[key],r.d); sp[k]=(sp[k]||0)+(r.sp||0)*(r.p==='m'?mf():1); ld[k]=(ld[k]||0)+(r.ld||0); });
   const P=pal();
-  const ds=items.map((c,i)=>{ const nm=nameFn(c); return {label:nm.length>26?nm.slice(0,26)+'…':nm,
+  const ds=items.map((c,i)=>{ const nm=nameFn(c); return {label:nm,
     data:days.map(d=>{const l=ld[K(c,d)]||0; return l?+((sp[K(c,d)]||0)/l).toFixed(2):null;}),
     borderColor:P[i%P.length],backgroundColor:P[i%P.length],borderWidth:2,pointRadius:1.5,spanGaps:true,tension:.25}; });
   const mut=cmuted();
   charts[id]=new Chart(el,{type:'line',data:{labels:days.map(lbl),datasets:ds},
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{labels:{color:cink(),boxWidth:8,font:{size:9}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+brl(c.raw)}}},
+      plugins:{legend:{labels:{color:cink(),boxWidth:8,font:{size:9},generateLabels:ch=>Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l=>Object.assign(l,{text:l.text.length>34?'…'+l.text.slice(-33):l.text}))}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+brl(c.raw)}}},
       scales:{x:{ticks:{color:mut,font:{size:9},maxRotation:0,autoSkip:true,autoSkipPadding:8},grid:{display:false}},
         y:{beginAtZero:true,ticks:{color:mut,font:{size:9},callback:v=>'R$'+nf0.format(v)},grid:{color:cgrid()}}}}});
 }
@@ -496,7 +496,7 @@ function hierTable(id,dim,key,nameFn,label,selSet){
   const G=goalFor(STATE.from||DMIN,STATE.to||DMAX), totSp=ents.reduce((x,e)=>x+e.d.gasto,0);
   ents.forEach(e=>{ const gl=(e.a.spG?G.g:0)+(e.a.spM?G.m:0); e.d.meta=gl?(e.a.spG+e.a.spM)/gl:null; e.d.share=totSp?e.d.gasto/totSp:null; });
   const plat=a=>a.pg&&a.pm?'<span class="pb g">G</span><span class="pb m">M</span>':(a.pm?'<span class="pb m">Meta</span>':'<span class="pb g">Google</span>');
-  const cols=[{key:'dim',label,type:'dim',big:true,w:dim==='A'?340:420},{key:'plat',label:'Plat.',type:'html',w:72},
+  const cols=[{key:'dim',label,type:'dim',big:true,w:dim==='A'?380:460},{key:'plat',label:'Plat.',type:'html',w:72},
     {key:'sig',label:'Sinal',type:'html',w:124,tip:'CPL ≤ 0,8× a mediana da tabela = Acelerar · ≥ 1,35× = Revisar · senão Manter (mínimo 3 leads).'}].concat(METRIC_COLS);
   const tr=ents.map(e=>{ const s=signal(e.a,e.d,med);
     return {k:e.k, sort:{plat:e.a.pm?'m':'g', sig:String(s.o)}, cells:Object.assign({dim:nameFn(e.k), plat:plat(e.a), sig:`<span class="sig ${s.c}">${s.t}</span>`}, metricCells(e.d))}; });

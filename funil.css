@@ -42,6 +42,9 @@ body.pg-pompeu .plat-sw, body.pg-pompeu #taxToggle{display:none}
 /* área das abas do app antigo dentro da casca */
 #page-pompeu{padding-top:4px}
 #page-funil table.dt td.dim{white-space:nowrap; text-overflow:ellipsis}
+/* nome inteiro da campanha/conjunto/anúncio: quebra linha em vez de cortar */
+#page-funil #tCamp td.dim,#page-funil #tAdset td.dim,#page-funil #tAd td.dim{white-space:normal; overflow-wrap:anywhere; text-overflow:clip; line-height:1.35}
+#page-funil .tbl-wrap:has(#tCamp),#page-funil .tbl-wrap:has(#tAdset){max-height:480px} #page-funil .tbl-wrap:has(#tAd){max-height:620px}
 .week-sel{appearance:auto; cursor:pointer; max-width:220px; font-weight:600}
 .week-sel.on{border-color:var(--accent-blue); color:var(--accent-blue)}
 .pace{display:inline-block; font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:999px; font-variant-numeric:tabular-nums}
