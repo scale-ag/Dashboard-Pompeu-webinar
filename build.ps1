@@ -885,23 +885,7 @@ try {
   $seg2I = Build-Funnel 'seg2' 'WBN-2026-SEMANAL' $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_LIVE $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' $CAMP_SEG2 -leadCampMustNot "$CAMP_PERP;$CAMP_QUA" -dedupEmail $true -gLeads2 $G_LEADS_LIVE2 -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO
   $seg2 = Finalize-Funnel $seg2I 0 $false
 } catch { Write-Host "   [seg2] FALHOU: $_" }
-# Diagnostico: em quais abas de leads aparecem leads com SEGUNDA (tag ou utm_campaign) -> payload.diagSeg
-$diagSeg = @()
-foreach ($tab in @('v8', 'v9', 'v10', 'v11', 'v12', 'v13', 'v14')) {
-  try {
-    $fx = Get-Csv $LID $tab "diag_$tab"
-    $hdr = ([System.IO.File]::ReadLines($fx) | Select-Object -First 1)
-    $rx = Read-Rows $fx; $cnt = 0; $tags = @{}; $camps = @{}; $last = ''; $today = 0; $tt = @{}; $tc = @{}
-    foreach ($r in $rx) { if ($r.Count -lt 7) { continue }
-      $j = ($r[3] + ' ' + $r[6]).ToUpperInvariant()
-      $hitAd = ($r.Count -gt 8 -and ($r[8] + ' ' + $r[7] + ' ' + $r[6]) -match 'AD_?0(55|56|57|58|59|60)')
-      if ($j.IndexOf('SEGUNDA') -ge 0 -or $hitAd) { $cnt++; $tags[$r[3]] = 1 + [int]$tags[$r[3]]; $camps[$r[6]] = 1 + [int]$camps[$r[6]]; if ($r.Count -gt 9) { $last = $r[9] } }
-      if ($r.Count -gt 9 -and $r[9].StartsWith('16/12/2026')) { $today++; $tt[$r[3]] = 1 + [int]$tt[$r[3]]; $tc[$r[6]] = 1 + [int]$tc[$r[6]] } }
-    $diagSeg += @{ tab = $tab; rows = $rx.Count; hdr = ([string]$hdr).Substring(0, [Math]::Min(160, ([string]$hdr).Length)); seg = $cnt; last = $last
-      tags = @($tags.Keys | Select-Object -First 8); camps = @($camps.Keys | Select-Object -First 8)
-      today = $today; todayTags = @($tt.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 10 | ForEach-Object { "$($_.Key)=$($_.Value)" }); todayCamps = @($tc.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 15 | ForEach-Object { "$($_.Key)=$($_.Value)" }) }
-  } catch { $diagSeg += @{ tab = $tab; err = "$_" } }
-}
+$diagSeg = @()   # diagnostico 16/12 removido: leads do funil segunda ainda nao aparecem nas abas v8..v11
 
 # ---- dimension metadata (labels + peso) ---------------------------------
 $DIMS = @(
