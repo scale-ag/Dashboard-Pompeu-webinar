@@ -9,9 +9,15 @@
 ===================================================================== */
 (function(){
 'use strict';
-const D=window.POMPEU||{}, LIVE=D.live||{grain:[]}, GRAIN=LIVE.grain||[], NM=D.names||{c:[],s:[],a:[]};
+const D=window.POMPEU||{}, NM=D.names||{c:[],s:[],a:[]};
+/* funis da dash: terça (live) e segunda (seg2). Cada um tem seu grain, metas e ciclo semanal. */
+const FUNNELS={
+  ter:{grain:(D.live||{}).grain||[], metas:(window.METAS_TERCA||[]).slice(), ws:3, wsTxt:'qua→ter', title:'Funil Terça', name:'terça'},
+  seg:{grain:(D.seg2||{}).grain||[], metas:(window.METAS_SEGUNDA||[]).slice(), ws:2, wsTxt:'ter→seg', title:'Funil Segunda', name:'segunda'},
+};
+let FK='ter', GRAIN=FUNNELS.ter.grain;
 const TAX=D.taxMultiplier||1.1385;
-const METAS=(window.METAS_TERCA||[]).slice();
+let METAS=FUNNELS.ter.metas;
 
 /* ---------------- format ---------------- */
 const nf0=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
@@ -36,12 +42,16 @@ function addDays(s,n){const dt=new Date(s+'T00:00:00');dt.setDate(dt.getDate()+n
 const ndays=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000)+1;
 
 /* ---------------- dados ---------------- */
-let DMIN=null, DMAX=null;
-GRAIN.forEach(r=>{ if(!r.d) return; if(!DMIN||r.d<DMIN) DMIN=r.d; if(!DMAX||r.d>DMAX) DMAX=r.d; });
-const TODAY=DMAX||dstr(new Date());
+let DMIN=null, DMAX=null, TODAY=null;
+Object.values(FUNNELS).forEach(F=>F.grain.forEach(r=>{ if(r.d&&(!TODAY||r.d>TODAY)) TODAY=r.d; }));
+TODAY=TODAY||dstr(new Date());
+function useFunnel(k){ FK=k; const F=FUNNELS[k]; GRAIN=F.grain; METAS=F.metas; DMIN=null; DMAX=null;
+  GRAIN.forEach(r=>{ if(!r.d) return; if(!DMIN||r.d<DMIN) DMIN=r.d; if(!DMAX||r.d>DMAX) DMAX=r.d; });
+  if(!DMIN){ DMIN=TODAY; DMAX=TODAY; } }
+useFunnel('ter');
 const nameC=i=>NM.c[i]||('#'+i), nameS=i=>NM.s[i]||('#'+i), nameA=i=>NM.a[i]||('#'+i);
 /* semana do webinar: quarta → terça */
-function weekStart(ds){ const dt=new Date(ds+'T00:00:00'); const back=(dt.getDay()-3+7)%7; return addDays(ds,-back); }
+function weekStart(ds){ const dt=new Date(ds+'T00:00:00'); const back=(dt.getDay()-FUNNELS[FK].ws+7)%7; return addDays(ds,-back); }
 
 /* ---------------- metas (metas.js) ---------------- */
 function weekOf(d){ return METAS.find(w=>d>=w.from&&d<=w.to)||null; }
@@ -52,7 +62,7 @@ function weekGoal(w){ let g=0,m=0; (w.plan||[]).forEach(p=>{g+=p[0]||0;m+=p[1]||
 /* soma das metas das semanas que encostam no período + plano/gasto acumulado até hoje */
 function goalFor(from,to){
   const ws=METAS.filter(w=>!(to<w.from||from>w.to));
-  const o={goal:0,g:0,m:0,labels:ws.map(w=>w.label.replace('Webinar ','')).join(' + '),planToDate:0,spToDate:0,weeks:ws};
+  const o={goal:0,g:0,m:0,labels:ws.map(w=>w.label.replace(/^(Webinar|Segunda) /,'')).join(' + '),planToDate:0,spToDate:0,weeks:ws};
   ws.forEach(w=>{ const k=weekGoal(w); o.goal+=k.goal; o.g+=k.g; o.m+=k.m;
     (w.plan||[]).forEach((p,i)=>{ const d=addDays(w.from,i); if(d<=TODAY&&d>=from&&d<=to) o.planToDate+=(p[0]||0)+(p[1]||0); }); });
   GRAIN.forEach(r=>{ if(r.d>=from&&r.d<=to&&r.d<=TODAY&&weekOf(r.d)&&o.weeks.includes(weekOf(r.d))) o.spToDate+=r.sp||0; });
@@ -278,7 +288,7 @@ function pacePill(v){ if(!ok(v)) return '<span class="pace off">—</span>'; con
 function dailyCells(x,d,isTot,acc){
   if(isTot) return Object.assign({date:null,wd:'',sem:'',gG:d.gG,gM:d.gM,pG:acc.pG,pM:acc.pM,rG:pacePill(acc.pG?x.spG/acc.pG:null),rM:pacePill(acc.pM?x.spM/acc.pM:null),acum:null,pmeta:''},metricCells(d));
   const p=planOf(x.d), w=weekOf(x.d);
-  return Object.assign({date:x.d, wd:weekday(x.d), sem:w?w.label.replace('Webinar ',''):'-', gG:d.gG, gM:d.gM,
+  return Object.assign({date:x.d, wd:weekday(x.d), sem:w?w.label.replace(/^(Webinar|Segunda) /,''):'-', gG:d.gG, gM:d.gM,
     pG:p?p.g:null, pM:p?p.m:null, rG:pacePill(p&&p.g?x.spG/p.g:null), rM:pacePill(p&&p.m?x.spM/p.m:null),
     acum:acc.cum[x.d], pmeta:w?pacePill(acc.cum[x.d]/(weekGoal(w).goal||1)).replace('pace ','pace prog '):''}, metricCells(d));
 }
@@ -400,7 +410,7 @@ function renderWeekStrip(){
   el.innerHTML=`<div class="ws">
     <div class="ws-head"><div><div class="ws-t">${esc(W.label)} · ${esc(W.de||brdate(W.from))} → ${esc(W.ate||brdate(W.to))}</div>
       <div class="ws-s">dia ${done} de ${n} · ${W.planNote?esc(W.planNote)+' · ':''}valores com imposto Meta</div></div>
-      <button class="btn" id="wsGo">Ver Metas &amp; Plano →</button></div>
+      ${FK==='ter'?'<button class="btn" id="wsGo">Ver Metas &amp; Plano →</button>':''}</div>
     <div class="ws-grid">
       <div class="ws-c"><div class="ws-l">Investido na semana</div><div class="ws-v">${brl0(tot)}</div>${bar(pgoal)}<div class="ws-x">${pct1(pgoal)} da meta de <b>${brl0(goal)}</b></div></div>
       <div class="ws-c"><div class="ws-l">Ritmo vs plano até hoje</div><div class="ws-v ${cls(ritmo)}">${pct1(ritmo)}</div><div class="ws-x">plano acumulado <b>${brl0(pg+pm)}</b></div></div>
@@ -416,7 +426,7 @@ function renderFilterBar(){
   const el=document.getElementById('filterBar'); if(!el) return;
   const chips=[];
   const add=(lab,set,nameFn,k)=>set.forEach(v=>chips.push(`<span class="fchip"><em>${lab}</em>${esc(nameFn(v))}<button data-fk="${k}" data-fv="${encodeURIComponent(v)}" title="Remover">✕</button></span>`));
-  if(STATE.page==='funil'){
+  if(isFunnelPage(STATE.page)){
     add('Campanha',STATE.selC,nameC,'C'); add('Conjunto',STATE.selA,nameS,'A'); add('Anúncio',STATE.selAd,nameA,'D');
     if(STATE.selDays.size) chips.push(`<span class="fchip"><em>Dias</em>${[...STATE.selDays].sort().map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')}<button data-fk="T" title="Remover">✕</button></span>`);
     if(STATE.plat!=='all') chips.push(`<span class="fchip"><em>Plataforma</em>${STATE.plat==='g'?'Google':'Meta'}<button data-fk="P" title="Remover">✕</button></span>`);
@@ -500,7 +510,7 @@ function hierTable(id,dim,key,nameFn,label,selSet){
 const PRESETS=[
   ['hoje','Hoje',()=>[TODAY,TODAY]],
   ['ontem','Ontem',()=>[addDays(TODAY,-1),addDays(TODAY,-1)]],
-  ['semana','Semana atual (qua→ter)',()=>[weekStart(TODAY),TODAY]],
+  ['semana','Semana atual',()=>[weekStart(TODAY),TODAY]],
   ['semanapass','Semana passada',()=>{const s=addDays(weekStart(TODAY),-7);return [s,addDays(s,6)];}],
   ['7d','7 dias',()=>[addDays(TODAY,-6),TODAY]],
   ['14d','14 dias',()=>[addDays(TODAY,-13),TODAY]],
@@ -511,8 +521,8 @@ const PRESETS=[
 ];
 function syncDateInputs(){
   const el=document.getElementById('periodBtnLabel'); if(!el) return;
-  if(STATE.selDays.size&&STATE.page==='funil'){ el.textContent=STATE.selDays.size+(STATE.selDays.size>1?' dias selecionados':' dia selecionado'); return; }
-  const pr=PRESETS.find(p=>p[0]===STATE.preset)||(()=>{const w=METAS.find(w=>STATE.from===w.from&&STATE.to===(w.to<TODAY?w.to:TODAY));return w?[0,w.label.replace('Webinar ','')]:null;})();
+  if(STATE.selDays.size&&isFunnelPage(STATE.page)){ el.textContent=STATE.selDays.size+(STATE.selDays.size>1?' dias selecionados':' dia selecionado'); return; }
+  const pr=PRESETS.find(p=>p[0]===STATE.preset)||(()=>{const w=METAS.find(w=>STATE.from===w.from&&STATE.to===(w.to<TODAY?w.to:TODAY));return w?[0,w.label.replace(/^(Webinar|Segunda) /,'')]:null;})();
   el.textContent=STATE.from&&STATE.to?brdate(STATE.from)+' – '+brdate(STATE.to)+(pr?' · '+pr[1].replace(/ \(.*\)/,''):''):'Selecionar período';
 }
 function applyPreset(id){ const p=PRESETS.find(x=>x[0]===id); if(!p) return; const [f,t]=p[2]();
@@ -560,7 +570,7 @@ function renderWeekSel(){
   const el=document.getElementById('weekSel'); if(!el) return;
   const cur=METAS.find(w=>STATE.from===w.from&&STATE.to===(w.to<TODAY?w.to:TODAY)&&!STATE.selDays.size);
   el.innerHTML='<option value="">Semana do webinar…</option>'+METAS.slice().sort((a,b)=>a.from<b.from?1:-1).map(w=>
-    `<option value="${esc(w.key)}"${cur&&cur.key===w.key?' selected':''}>${esc(w.label.replace('Webinar ',''))} · ${brdate(w.from).slice(0,5)}–${brdate(w.to).slice(0,5)}${TODAY>=w.from&&TODAY<=w.to?' (atual)':''}</option>`).join('');
+    `<option value="${esc(w.key)}"${cur&&cur.key===w.key?' selected':''}>${esc(w.label.replace(/^(Webinar|Segunda) /,''))} · ${brdate(w.from).slice(0,5)}–${brdate(w.to).slice(0,5)}${TODAY>=w.from&&TODAY<=w.to?' (atual)':''}</option>`).join('');
   el.classList.toggle('on',!!cur);
 }
 function pickWeek(key){ const w=METAS.find(x=>x.key===key); if(!w) return;
@@ -574,15 +584,19 @@ function renderPlatSw(){
 }
 
 /* ---------------- navegação ---------------- */
-const PAGES={funil:'Funil Terça',metas:'Metas & Plano',grupos:'Entrada nos Grupos',pages:'Visão das Páginas'};
+const PAGES={funil:'Funil Terça',segunda:'Funil Segunda',metas:'Metas & Plano',grupos:'Entrada nos Grupos',pages:'Visão das Páginas'};
+const isFunnelPage=p=>p==='funil'||p==='segunda';
 function setPage(p,noRender){
   if(!PAGES[p]) p='funil';
+  const prevFK=FK, nk=p==='segunda'?'seg':'ter';
   STATE.page=p;
+  if(nk!==prevFK){ useFunnel(nk); STATE.selC.clear(); STATE.selA.clear(); STATE.selAd.clear(); STATE.selDays.clear(); applyPreset('semana'); }
+  const nt=document.getElementById('funilNote'); if(nt) nt.innerHTML=nt.innerHTML.replace(/(terça|segunda)/,FUNNELS[FK].name);
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===p));
-  document.getElementById('page-funil').classList.toggle('active',p==='funil');
-  document.getElementById('page-pompeu').classList.toggle('active',p!=='funil');
+  document.getElementById('page-funil').classList.toggle('active',isFunnelPage(p));
+  document.getElementById('page-pompeu').classList.toggle('active',!isFunnelPage(p));
   document.getElementById('ptitle').textContent=PAGES[p];
-  document.body.classList.toggle('pg-pompeu',p!=='funil');
+  document.body.classList.toggle('pg-pompeu',!isFunnelPage(p));
   document.getElementById('navToggle').checked=false;
   if(location.hash.slice(1)!==p) history.replaceState(null,'','#'+p);
   syncDateInputs();
@@ -590,7 +604,7 @@ function setPage(p,noRender){
 }
 function renderAll(){
   renderFilterBar(); renderWeekSel();
-  if(STATE.page==='funil'){ renderFunil(); return; }
+  if(isFunnelPage(STATE.page)){ renderFunil(); return; }
   if(window.POMPEU_APP){
     try{ window.POMPEU_APP.show(STATE.page,STATE.from,STATE.to); }
     catch(e){ console.error(e); document.getElementById('view-live').innerHTML='<div class="banner">Erro ao montar esta aba: '+esc(e.message)+'</div>'; }

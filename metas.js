@@ -55,3 +55,14 @@ window.METAS_TERCA = [
     { key: 's11', label: 'Webinar S11', from: '2026-12-16', to: '2026-12-22', de: 'qua 16/12', ate: 'ter 22/12 (até a aula)', goal: 100000,
       plan: [[9350, 1650], [10200, 1800], [11050, 1950], [12750, 2250], [14450, 2550], [18700, 3300], [8500, 1500]], planNote: 'meta R$ 100 mil · plano do cliente 16/12' }
   ];
+
+/* =====================================================================
+   FUNIL SEGUNDA (webinar na segunda) · semana = terça → segunda
+   plan = [Google, Meta c/ imposto] por dia, a partir de "from".
+   Para adicionar uma semana: copie a última linha, troque key/label/datas/goal/plan.
+===================================================================== */
+window.METAS_SEGUNDA = [
+  // S1: funil começou qua 16/12 · meta R$ 3 mil até a aula de seg 21/12 (R$ 250/dia Google + R$ 250/dia Meta c/ imposto)
+  { key: 'g1', label: 'Segunda S1', from: '2026-12-15', to: '2026-12-21', de: 'ter 15/12 (início qua 16/12)', ate: 'seg 21/12 (até a aula)', goal: 3000,
+    plan: [[0, 0], [250, 250], [250, 250], [250, 250], [250, 250], [250, 250], [250, 250]], planNote: 'meta R$ 3 mil · R$ 500/dia' }
+];

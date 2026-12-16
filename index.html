@@ -6,9 +6,9 @@
 <title>Funil de Terça · Webinar Pompeu</title>
 <script>try{if(localStorage.getItem('dm_theme')==='light')document.documentElement.removeAttribute('data-theme')}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="hm.css?t=20261214e">
-<link rel="stylesheet" href="pompeu.css?t=20261214e">
-<link rel="stylesheet" href="funil.css?t=20261214e">
+<link rel="stylesheet" href="hm.css?t=20261216b">
+<link rel="stylesheet" href="pompeu.css?t=20261216b">
+<link rel="stylesheet" href="funil.css?t=20261216b">
 </head>
 <body>
 <input type="checkbox" id="navToggle">
@@ -17,6 +17,7 @@
     <div class="logo"><div class="logo-main">Alberto Pompeu</div><div class="logo-sub">Webinar Terça · Live YouTube</div></div>
     <div class="sec">Dashboards</div>
     <div class="nav-item active" data-page="funil"><span class="ic">◱</span> Funil Terça</div>
+    <div class="nav-item" data-page="segunda"><span class="ic">◰</span> Funil Segunda</div>
     <div class="nav-item" data-page="metas"><span class="ic">◎</span> Metas &amp; Plano</div>
     <div class="nav-item" data-page="grupos"><span class="ic">◨</span> Entrada nos Grupos</div>
     <div class="nav-item" data-page="pages"><span class="ic">▤</span> Visão das Páginas</div>
@@ -71,7 +72,7 @@
         <h2 class="sec-title">Funil &amp; combinação diária</h2>
         <div class="grid funnel-grid">
           <div class="card"><div class="funnel" id="fFunnel"></div>
-            <p class="note"><b>Funil de captação de terça (LIVE YOUTUBE)</b>, Google + Meta. Meta com imposto ×1,1385 (toggle no topo). <b>Visitas</b> = Meta LPV + Google cliques. <b>Conv. página</b> = Leads ÷ Visitas. Variação vs período anterior de mesmo tamanho.</p>
+            <p class="note" id="funilNote"><b>Funil de captação de terça (LIVE YOUTUBE)</b>, Google + Meta. Meta com imposto ×1,1385 (toggle no topo). <b>Visitas</b> = Meta LPV + Google cliques. <b>Conv. página</b> = Leads ÷ Visitas. Variação vs período anterior de mesmo tamanho.</p>
           </div>
           <div class="panel">
             <div class="panel-chart"><h3>Combinação diária</h3><p class="hint">Leads (barras: Google + Meta) · Gasto real (vermelha) × plano do dia (tracejada) · CPL (eixo próprio).</p><div class="chart-box"><canvas id="fCombo"></canvas></div></div>
@@ -122,8 +123,8 @@
 </div>
 
 <script src="data.js?t=202612160828"></script>
-<script src="metas.js?t=20261216a"></script>
-<script src="app.js?t=20261214e"></script>
-<script src="funil.js?t=20261214e"></script>
+<script src="metas.js?t=20261216b"></script>
+<script src="app.js?t=20261216b"></script>
+<script src="funil.js?t=20261216b"></script>
 </body>
 </html>
