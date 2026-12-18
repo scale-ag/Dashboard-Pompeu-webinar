@@ -900,7 +900,7 @@ try {
   foreach ($r in (Read-Rows (Join-Path $dataDir 'seg2_v10raw.csv'))) {
     if ($r.Count -lt 21 -or $r[6].IndexOf($TAG_SEG2) -lt 0 -or $r[7].ToLowerInvariant().IndexOf('google') -lt 0) { continue }
     $nG++; if ($nG -gt 4) { break }
-    $sh = @(); for ($k = 3; $k -lt $r.Count; $k++) { if ($k -ge 12 -and $k -le 17) { continue }; $v = $r[$k]; $sh += "$k=" + $v.Substring(0, [Math]::Min(140, $v.Length)) }
+    $sh = @(); for ($k = 3; $k -lt $r.Count; $k++) { if ($k -ge 12 -and $k -le 17) { continue }; $v = $r[$k]; if ($k -eq 5) { $v = ($v -replace '^[^?]*\?', '') -replace 'utm_campaign=[^&]*', 'utm_campaign=X' }; $sh += "$k=" + $v.Substring(0, [Math]::Min(400, $v.Length)) }
     $diagSeg += ($sh -join ' | ')
   }
   $seg2I = Build-Funnel 'seg2' $TAG_SEG2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO -extraLeadRows $segRows
