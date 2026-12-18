@@ -896,10 +896,16 @@ try {
     [void]$segRows.Add(@($r[0], $r[1], $r[2], $r[6], $r[7], $term, $r[11], $term, $cont, $ts))
   }
   Write-Host "   [seg2] V10 layout novo: $($segRows.Count) leads com tag $TAG_SEG2"
+  $diagSeg = @(); $nG = 0
+  foreach ($r in (Read-Rows (Join-Path $dataDir 'seg2_v10raw.csv'))) {
+    if ($r.Count -lt 21 -or $r[6].IndexOf($TAG_SEG2) -lt 0 -or $r[7].ToLowerInvariant().IndexOf('google') -lt 0) { continue }
+    $nG++; if ($nG -gt 4) { break }
+    $sh = @(); for ($k = 3; $k -lt $r.Count; $k++) { if ($k -ge 12 -and $k -le 17) { continue }; $v = $r[$k]; $sh += "$k=" + $v.Substring(0, [Math]::Min(140, $v.Length)) }
+    $diagSeg += ($sh -join ' | ')
+  }
   $seg2I = Build-Funnel 'seg2' $TAG_SEG2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO -extraLeadRows $segRows
   $seg2 = Finalize-Funnel $seg2I 0 $false
 } catch { Write-Host "   [seg2] FALHOU: $_" }
-$diagSeg = @()
 
 # ---- dimension metadata (labels + peso) ---------------------------------
 $DIMS = @(
