@@ -244,7 +244,7 @@ function cplDimChart(id,rows,key,nameFn){
   const spT={}; rows.forEach(r=>{ spT[r[key]]=(spT[r[key]]||0)+(r.sp||0)*(r.p==='m'?mf():1); });
   let items=Object.keys(spT).sort((a,b)=>spT[b]-spT[a]);
   const sel={c:STATE.selC,s:STATE.selA,a:STATE.selAd}[key];
-  if(sel&&sel.size) items=items.filter(k=>sel.has(String(k))).concat(items.filter(k=>!sel.has(String(k))));
+  if(sel&&sel.size) items=items.filter(k=>sel.has(String(k)));
   items=items.slice(0,6);
   const days=[...new Set(rows.map(r=>r.d).filter(Boolean))].sort();
   const K=(c,d)=>c+'|'+d, sp={}, ld={};
@@ -449,10 +449,37 @@ function selDim(dim,key,ctrl){
     Object.values(sets).forEach(x=>x.clear()); if(!sole) s.add(key); }
   renderAll();
 }
+/* ---------------- cabeçalho: total · Meta · Google (com quente/frio) — pedido do João 18/12 ---------------- */
+const isQuente=c=>/QUENTE|RMKT|AQC|AQUEC/i.test(c||'');
+function qfSplit(rows){
+  const G={all:newB(),g:newB(),m:newB(),gq:newB(),gf:newB(),mq:newB(),mf:newB()};
+  rows.forEach(r=>{ const t=isQuente(nameC(r.c))?'q':'f'; add(G.all,r); add(G[r.p==='m'?'m':'g'],r); add(G[(r.p==='m'?'m':'g')+t],r); });
+  const o={}; Object.keys(G).forEach(k=>o[k]=derive(G[k])); return o;
+}
+function renderHeader(id,rows,pw){
+  const el=document.getElementById(id); if(!el) return;
+  const X=qfSplit(rows), P=pw?qfSplit(scope(null).filter(r=>inRange(r.d,pw.from,pw.to))):null;
+  const dl=(k,key)=>P?deltaBadge(X[k][key],P[k][key],key):'';
+  const kpi=(lab,val,delta,cls)=>`<div class="hk ${cls||''}"><div class="hk-l">${lab}</div><div class="hk-v">${val}</div><div class="hk-d">${delta||''}</div></div>`;
+  const tline=(k,icon,name,cls)=>{ const x=X[k]; return `<div class="hq ${cls}"><span class="hq-n">${icon} ${name}</span>
+    <span><em>Invest.</em><b>${brl0(x.gasto)}</b></span><span><em>Leads</em><b>${intf(x.ld)}</b></span><span><em>CPL</em><b>${brl(x.cpl)}</b></span></div>`; };
+  const plat=(k,name,color)=>{ const x=X[k];
+    return `<div class="hp" style="--pc:${color}"><div class="hp-t"><span class="dot" style="background:${color}"></span>${name}<small>${pct1(x.gasto&&X.all.gasto?x.gasto/X.all.gasto:null)} do investimento</small></div>
+      <div class="hk-row">${kpi('Investimento',brl(x.gasto),dl(k,'gasto'))}${kpi('Leads',intf(x.ld),dl(k,'ld'))}${kpi('CPL',brl(x.cpl),dl(k,'cpl'),'cpl')}</div>
+      ${tline(k+'q','🔥','Quente','hot')}${tline(k+'f','❄️','Frio','cold')}</div>`; };
+  const A=X.all, gq=X.gq.gasto+X.mq.gasto, pq=A.gasto?gq/A.gasto:null;
+  el.innerHTML=`<div class="hdr">
+    <div class="hp hp-all"><div class="hp-t">Total do período<small>${STATE.tax?'Meta c/ imposto':'Meta sem imposto'} · leads atribuídos às campanhas</small></div>
+      <div class="hk-row">${kpi('Investimento total',brl(A.gasto),dl('all','gasto'),'big')}${kpi('Leads total',intf(A.ld),dl('all','ld'),'big')}${kpi('CPL geral',brl(A.cpl),dl('all','cpl'),'big cpl')}</div>
+      <div class="hq-all"><span class="hot">🔥 Quente <b>${pct1(pq)}</b> do investimento · CPL ${brl(X.gq.ld+X.mq.ld?gq/(X.gq.ld+X.mq.ld):null)}</span><span class="cold">❄️ Frio <b>${pct1(ok(pq)?1-pq:null)}</b> · CPL ${brl(X.gf.ld+X.mf.ld?(X.gf.gasto+X.mf.gasto)/(X.gf.ld+X.mf.ld):null)}</span></div></div>
+    <div class="hdr-plats">${plat('m','Meta Ads',colM())}${plat('g','Google Ads',colG())}</div>
+  </div>`;
+}
 function renderFunil(){
   const rows=active(null), a=totals(rows), d=derive(a);
   const pw=prevWindow(), pd=pw?derive(totals(scope(null).filter(r=>inRange(r.d,pw.from,pw.to)))):null;
   renderWeekStrip();
+  renderHeader('fHeader',rows,pw);
   renderFunnel('fFunnel',funnelSteps(d,pd));
   renderHFunnel('fHFunnel',d);
   renderMacro('fMacro',a,d);
