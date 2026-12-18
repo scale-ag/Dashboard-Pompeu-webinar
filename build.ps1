@@ -890,19 +890,18 @@ try {
   $segRows = New-Object System.Collections.ArrayList
   foreach ($r in (Read-Rows (Get-Csv $LID $G_LEADS_SEG2 'seg2_v10raw'))) {
     if ($r.Count -lt 21 -or $r[6].IndexOf($TAG_SEG2) -lt 0) { continue }
-    $term = $r[8].Trim(); $cont = $r[9].Trim()
-    if ($cont -eq '' -and $term.IndexOf('|') -ge 0) { $cont = $term.Substring($term.LastIndexOf('|') + 1).Trim() }
+    # colunas: 7 utm_source, 8 utm_medium, 9 utm_content, 10 utm_term, 11 utm_campaign (conferido 18/12).
+    #   Meta: medium = conjunto ("AUTO | ... | AD_xxx"), term = posicionamento -> conjunto = medium, anuncio = content ou fim do conjunto.
+    #   Google: medium = 'trafego-pago', term = grupo de anuncios (40_ANOS), content vazio (UTM do Google sem utm_content).
+    $isG = $r[7].ToLowerInvariant().IndexOf('google') -ge 0
+    $cont = $r[9].Trim()
+    if ($cont -eq '' -and $r[5] -match '[?&]utm_content=([^&#]+)') { $cont = [Uri]::UnescapeDataString($matches[1].Replace('+', ' ')).Trim() }
+    if ($isG) { $term = $r[10].Trim(); if ($term -eq '' -and $r[5] -match '[?&]utm_term=([^&#]+)') { $term = [Uri]::UnescapeDataString($matches[1].Replace('+', ' ')).Trim() } }
+    else { $term = $r[8].Trim(); if ($cont -eq '' -and $term.IndexOf('|') -ge 0) { $cont = $term.Substring($term.LastIndexOf('|') + 1).Trim() } }
     $ts = $r[20].Trim(); if ($ts.Length -lt 10 -and $r[18] -match '^(\d{4})-(\d{2})-(\d{2})') { $ts = "$($matches[3])/$($matches[2])/$($matches[1])" }
     [void]$segRows.Add(@($r[0], $r[1], $r[2], $r[6], $r[7], $term, $r[11], $term, $cont, $ts))
   }
   Write-Host "   [seg2] V10 layout novo: $($segRows.Count) leads com tag $TAG_SEG2"
-  $diagSeg = @(); $nG = 0
-  foreach ($r in (Read-Rows (Join-Path $dataDir 'seg2_v10raw.csv'))) {
-    if ($r.Count -lt 21 -or $r[6].IndexOf($TAG_SEG2) -lt 0 -or $r[7].ToLowerInvariant().IndexOf('google') -lt 0) { continue }
-    $nG++; if ($nG -gt 4) { break }
-    $sh = @(); for ($k = 3; $k -lt $r.Count; $k++) { if ($k -ge 12 -and $k -le 17) { continue }; $v = $r[$k]; if ($k -eq 5) { $v = ($v -replace '^[^?]*\?', '') -replace 'utm_campaign=[^&]*', 'utm_campaign=X' }; $sh += "$k=" + $v.Substring(0, [Math]::Min(400, $v.Length)) }
-    $diagSeg += ($sh -join ' | ')
-  }
   $seg2I = Build-Funnel 'seg2' $TAG_SEG2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO -extraLeadRows $segRows
   $seg2 = Finalize-Funnel $seg2I 0 $false
 } catch { Write-Host "   [seg2] FALHOU: $_" }
@@ -1157,7 +1156,6 @@ $payload = @{
   live          = FunnelPayload $live
   cap30         = FunnelPayload $cap30
   seg2          = $(if ($null -ne $seg2) { FunnelPayload $seg2 } else { $null })
-  diagSeg       = @($diagSeg)
   orgLeads      = $orgLeads
   grupos        = $grupos
   pesquisa      = @{
