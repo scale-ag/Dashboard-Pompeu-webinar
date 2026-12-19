@@ -876,35 +876,6 @@ $seg = Finalize-Funnel $segI 1   # webinario na SEGUNDA -> ciclo segunda..doming
 $ter = Finalize-Funnel $terI 2   # webinario na TERCA   -> ciclo terca..segunda
 $dia = Finalize-Funnel $diaI 0   # DIARIO: webinario diario -> sem edicoes semanais
 $live = Finalize-Funnel $liveI 0 $false  # LIVE YOUTUBE: SEM dropLeadless — campMust=YOUTUBELIVE ja isola; dropLeadless escondia gasto de campanhas Google (teste) que gastam mas ainda sem lead atribuido
-# ---- CHECK 19/12: planilha de leads (v8+v9) x funil terca, por dia (sem dados pessoais) ----
-$chkTer = @()
-try {
-  $byD = @{}; $emSeen = New-Object 'System.Collections.Generic.HashSet[string]'
-  foreach ($fn in @('live_leads.csv', 'live_leads2.csv')) {
-    $fp = Join-Path $dataDir $fn; if (-not (Test-Path $fp)) { continue }
-    foreach ($r in (Read-Rows $fp)) {
-      if ($r.Count -lt 10) { continue }
-      $ts = $r[9]; if (-not ($ts.Length -ge 10 -and $ts[2] -eq '/' -and $ts[5] -eq '/')) { if ($r.Count -gt 10) { $ts = $r[10] } }
-      if (-not ($ts.Length -ge 10 -and $ts[2] -eq '/' -and $ts[5] -eq '/')) { continue }
-      $d = $ts.Substring(6, 4) + '-' + $ts.Substring(3, 2) + '-' + $ts.Substring(0, 2)
-      if ($d -lt '2026-12-01') { continue }
-      $o = $byD[$d]; if ($null -eq $o) { $o = @{ d = $d; rows = 0; sem = 0; semG = 0; semM = 0; semO = 0; semUniq = 0; semNoAt = 0; liveOk = 0; excl = 0; tags = @{} }; $byD[$d] = $o }
-      $o.rows++
-      $tag = $r[3]; $o.tags[$tag] = 1 + [int]$o.tags[$tag]
-      if ($tag.IndexOf('WBN-2026-SEMANAL') -lt 0) { continue }
-      $o.sem++
-      $sl = $r[4].ToLowerInvariant(); if ($sl.IndexOf('google') -ge 0) { $o.semG++ } elseif ($sl.IndexOf('face') -ge 0 -or $sl.IndexOf('meta') -ge 0 -or $sl.IndexOf('insta') -ge 0 -or $sl -eq 'ig') { $o.semM++ } else { $o.semO++ }
-      $em = $r[1].Trim().ToLowerInvariant(); if ($em.IndexOf('@') -lt 0) { $o.semNoAt++ } elseif ($emSeen.Add($em)) { $o.semUniq++ }
-      $cn = (([string]$r[6]) -replace '[-_ |]', '').ToUpperInvariant()
-      $isEx = $false; foreach ($x in ($CAMP_EXCL_LIVE -split ';')) { if ($x -ne '' -and $cn.IndexOf($x) -ge 0) { $isEx = $true } }
-      if ($isEx) { $o.excl++ } elseif ($cn.IndexOf('YOUTUBELIVE') -ge 0 -or $cn.IndexOf('BRIEFING') -ge 0 -or $cn.IndexOf('WBNDIARIO') -ge 0) { $o.liveOk++ }
-    }
-  }
-  $dashD = @{}; foreach ($n in $liveI.grain.Values) { if ($n.d -ge '2026-12-01') { $dashD[$n.d] = [int]$dashD[$n.d] + $n.ld } }
-  foreach ($k in ($byD.Keys | Sort-Object)) { $o = $byD[$k]
-    $chkTer += @{ d = $k; rows = $o.rows; sem = $o.sem; semG = $o.semG; semM = $o.semM; semO = $o.semO; semUniq = $o.semUniq; semNoAt = $o.semNoAt; liveOk = $o.liveOk; excl = $o.excl; dash = [int]$dashD[$k]
-      tags = @($o.tags.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 6 | ForEach-Object { "$($_.Key)=$($_.Value)" }) } }
-} catch { $chkTer = @(@{ err = "$_" }) }
 # CAP30: aba "Captacao 30/09" — SO a v9, gasto+leads a partir de 30/09 ($CAP30_FROM). Captacao pura (CPL), sem pesquisa/leadscore. Nao entra na Attribute-Sales (sem ROAS).
 $cap30I = Build-Funnel 'cap30' 'WBN-2026-SEMANAL' $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_LIVE2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_LIVE $CAMP_EXCL_LIVE 5 7 '' $CAMP_LIVE -leadCampMustNot $CAMP_EXCL_LIVE -googUnifyCamp $CAMP_LIVE_GOOG_UNIFY -dedupEmail $true -dateFrom $CAP30_FROM -googUnifyExcept $CAMP_LIVE_GOOG_KEEP -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -campAny $CAMP_LIVE_ANY -campAnyFrom $CAMP_LIVE_ANY_FROM -googId $QID_GOOG_DIARIO
 $cap30 = Finalize-Funnel $cap30I 0 $false
@@ -1172,7 +1143,6 @@ function Build-Grupos {
 $grupos = Build-Grupos
 
 $payload = @{
-  chkTer        = @($chkTer)
   generatedAt   = (Get-Date).ToUniversalTime().ToString('o')
   generatedAtBR = $nowBR.ToString('dd/MM/yyyy HH:mm')
   taxMultiplier = $TAX
