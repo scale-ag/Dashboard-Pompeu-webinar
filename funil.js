@@ -154,7 +154,8 @@ function renderTable(cfg){
       if(c.heat==='cpl') bg=`background:${heatCpl(v)}`;
       else if(c.heat&&ext[c.key]) bg=`background:${heat(v,ext[c.key][0],ext[c.key][1],c.heat)}`;
       const t=c.type==='dim'?` title="${esc(v)}"`:'';
-      return `<td class="${c.type==='dim'?'dim':''}${c.type==='html'?' tg':''}" style="${bg}"${t}>${fmtCell(c.type,v)}</td>`; }).join('');
+      const star=c.heat==='cpl'&&ok(v)&&v>0&&v<CPL_EXC?'<span class="cpl-star" title="CPL abaixo de R$ 5">★</span>':'';
+      return `<td class="${c.type==='dim'?'dim':''}${c.type==='html'?' tg':''}" style="${bg}"${t}>${star}${fmtCell(c.type,v)}</td>`; }).join('');
     return `<tr class="${sel?'sel':''}" data-k="${encodeURIComponent(r.k)}">${tds}</tr>`;
   }).join(''):`<tr><td class="dim" colspan="${cfg.cols.length}" style="color:var(--muted)">Sem dados no período/filtro.</td></tr>`)+'</tbody>';
   let tfoot='';
@@ -182,15 +183,18 @@ function renderTable(cfg){
   }));
   if(cfg.onSelect) table.querySelectorAll('tbody tr[data-k]').forEach(tr=>tr.addEventListener('click',e=>cfg.onSelect(decodeURIComponent(tr.dataset.k),e)));
 }
-/* CPL: escala FIXA com R$ 5 de ideal. Abaixo = verde (máx em R$ 3), acima = vermelho (máx em R$ 10). */
-const CPL_IDEAL=5, CPL_GOOD=3, CPL_BAD=10;
+/* CPL: escala FIXA. Excelente <= R$ 5 (verde forte; abaixo de R$ 5 ganha estrelinha),
+   muito bom <= R$ 5,50, bom <= R$ 6 (verde fraco). Acima de R$ 6 = vermelho, mais forte até R$ 10. */
+const CPL_EXC=5, CPL_MB=5.5, CPL_BOM=6, CPL_BAD=10;
 function heatCpl(v){
   if(!ok(v)||v<=0) return 'transparent';
-  let kind, t;
-  if(v<=CPL_IDEAL){ kind='--heat-fat'; t=Math.min(1,(CPL_IDEAL-v)/(CPL_IDEAL-CPL_GOOD)); }
-  else { kind='--heat-gasto'; t=Math.min(1,(v-CPL_IDEAL)/(CPL_BAD-CPL_IDEAL)); }
+  let kind, a;
+  if(v<=CPL_EXC){ kind='--heat-fat'; a=0.62; }
+  else if(v<=CPL_MB){ kind='--heat-fat'; a=0.40; }
+  else if(v<=CPL_BOM){ kind='--heat-fat'; a=0.20; }
+  else { kind='--heat-gasto'; a=0.12+0.48*Math.min(1,(v-CPL_BOM)/(CPL_BAD-CPL_BOM)); }
   const c=hx2rgb(cvar(kind));
-  return `rgba(${c[0]},${c[1]},${c[2]},${(0.10+0.5*t).toFixed(3)})`;
+  return `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
 }
 const HEAT_HUE={gasto:'--heat-gasto',fat:'--heat-fat',roas:'--heat-roas'};
 function heat(v,lo,hi,kind){
@@ -276,7 +280,7 @@ function cplDimChart(id,rows,key,nameFn){
 const METRIC_COLS=[
   {key:'gasto',label:'Gasto',heat:'gasto',type:'brl',w:100},
   {key:'ld',label:'Leads',heat:'fat',type:'int',w:72},
-  {key:'cpl',label:'CPL',heat:'cpl',type:'brl',w:82,tip:'Mapa de calor fixo: CPL ideal R$ 5 · verde abaixo (forte em R$ 3 ou menos) · vermelho acima (forte em R$ 10 ou mais)'},
+  {key:'cpl',label:'CPL',heat:'cpl',type:'brl',w:82,tip:'Mapa de calor do CPL: excelente até R$ 5 (★ abaixo de R$ 5), muito bom até R$ 5,50, bom até R$ 6, vermelho acima de R$ 6'},
   {key:'meta',label:'% Meta plat.',heat:'fat',type:'pct',w:104,tip:'Gasto (Meta c/ imposto) ÷ meta de investimento da plataforma nas semanas do período'},
   {key:'share',label:'% do Gasto',heat:'fat',type:'pct',w:92,tip:'Participação no gasto total do período'},
   {key:'im',label:'Impressões',heat:'fat',type:'int',w:96},
