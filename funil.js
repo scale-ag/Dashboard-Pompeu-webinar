@@ -547,6 +547,7 @@ const PRESETS=[
   ['ontem','Ontem',()=>[addDays(TODAY,-1),addDays(TODAY,-1)]],
   ['semana','Semana atual',()=>[weekStart(TODAY),TODAY]],
   ['semanapass','Semana passada',()=>{const s=addDays(weekStart(TODAY),-7);return [s,addDays(s,6)];}],
+  ['3d','3 dias',()=>[addDays(TODAY,-2),TODAY]],
   ['7d','7 dias',()=>[addDays(TODAY,-6),TODAY]],
   ['14d','14 dias',()=>[addDays(TODAY,-13),TODAY]],
   ['30d','30 dias',()=>[addDays(TODAY,-29),TODAY]],
@@ -638,8 +639,15 @@ function setPage(p,noRender){
   syncDateInputs();
   if(!noRender){ renderAll(); window.scrollTo(0,0); }
 }
+/* atalhos de período em cima da tabela diária (1 clique filtra a aba inteira) */
+const QUICK=[['hoje','Hoje'],['ontem','Ontem'],['3d','3 dias'],['7d','7 dias'],['14d','14 dias'],['todo','Tudo']];
+function renderQuick(){
+  const el=document.getElementById('quickRange'); if(!el) return;
+  el.innerHTML='<span class="qr-l">Período rápido:</span>'+QUICK.map(q=>`<button class="chip${STATE.preset===q[0]&&!STATE.selDays.size?' active':''}" data-q="${q[0]}">${q[1]}</button>`).join('');
+  el.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{ applyPreset(b.dataset.q); renderAll(); }));
+}
 function renderAll(){
-  renderFilterBar(); renderWeekSel();
+  renderFilterBar(); renderWeekSel(); renderQuick();
   if(isFunnelPage(STATE.page)){ renderFunil(); return; }
   if(window.POMPEU_APP){
     try{ window.POMPEU_APP.show(STATE.page,STATE.from,STATE.to); }

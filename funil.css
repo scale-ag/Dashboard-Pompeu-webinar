@@ -90,3 +90,6 @@ body.pg-pompeu .week-sel{display:none}
 #hScrollBar{position:fixed; bottom:0; height:16px; overflow-x:auto; overflow-y:hidden; z-index:45; display:none;
   background:var(--surface); border-top:1px solid var(--border); box-shadow:0 -2px 8px rgba(0,0,0,.12)}
 #hScrollBar>div{height:1px}
+
+.quick-range{display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:10px 15px; border-top:1px solid var(--border)}
+.quick-range .qr-l{font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; margin-right:4px}

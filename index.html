@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="hm.css?t=20261216c">
 <link rel="stylesheet" href="pompeu.css?t=20261216c">
-<link rel="stylesheet" href="funil.css?t=20261221a">
+<link rel="stylesheet" href="funil.css?t=20261221b">
 </head>
 <body>
 <input type="checkbox" id="navToggle">
@@ -77,6 +77,7 @@
           </div>
           <div class="panel">
             <div class="panel-chart"><h3>Combinação diária</h3><p class="hint">Leads (barras: Google + Meta) · Gasto real (vermelha) × plano do dia (tracejada) · CPL (eixo próprio).</p><div class="chart-box"><canvas id="fCombo"></canvas></div></div>
+            <div class="quick-range" id="quickRange"></div>
             <div class="tbl-wrap tbl-normal"><table class="dt" id="fDaily"></table></div>
             <p class="note" style="padding:10px 15px 12px">Heatmap por coluna (custo em vermelho, volume/taxa em verde) · plano do dia e % da meta da semana ao lado do gasto · último dia no topo · <b>clique numa data para filtrar a aba inteira</b> (Ctrl = várias).</p>
             <div class="hfunnel-wrap"><h3>Funil de captação · do anúncio ao lead</h3><p class="hint">Quantas pessoas chegam em cada etapa e a taxa de passagem vinda da etapa anterior.</p><div class="hfunnel-scroll"><div class="hfunnel" id="fHFunnel"></div></div></div>
@@ -126,6 +127,6 @@
 <script src="data.js?t=202612211906"></script>
 <script src="metas.js?t=20261216c"></script>
 <script src="app.js?t=20261216c"></script>
-<script src="funil.js?t=20261221a"></script>
+<script src="funil.js?t=20261221b"></script>
 </body>
 </html>
