@@ -151,7 +151,8 @@ function renderTable(cfg){
   const tbody='<tbody>'+(rows.length?rows.map(r=>{
     const sel=cfg.selSet&&cfg.selSet.has(r.k);
     const tds=cfg.cols.map(c=>{ const v=r.cells[c.key]; let bg='';
-      if(c.heat&&ext[c.key]) bg=`background:${heat(v,ext[c.key][0],ext[c.key][1],c.heat)}`;
+      if(c.heat==='cpl') bg=`background:${heatCpl(v)}`;
+      else if(c.heat&&ext[c.key]) bg=`background:${heat(v,ext[c.key][0],ext[c.key][1],c.heat)}`;
       const t=c.type==='dim'?` title="${esc(v)}"`:'';
       return `<td class="${c.type==='dim'?'dim':''}${c.type==='html'?' tg':''}" style="${bg}"${t}>${fmtCell(c.type,v)}</td>`; }).join('');
     return `<tr class="${sel?'sel':''}" data-k="${encodeURIComponent(r.k)}">${tds}</tr>`;
@@ -180,6 +181,16 @@ function renderTable(cfg){
     document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
   }));
   if(cfg.onSelect) table.querySelectorAll('tbody tr[data-k]').forEach(tr=>tr.addEventListener('click',e=>cfg.onSelect(decodeURIComponent(tr.dataset.k),e)));
+}
+/* CPL: escala FIXA com R$ 5 de ideal. Abaixo = verde (máx em R$ 3), acima = vermelho (máx em R$ 10). */
+const CPL_IDEAL=5, CPL_GOOD=3, CPL_BAD=10;
+function heatCpl(v){
+  if(!ok(v)||v<=0) return 'transparent';
+  let kind, t;
+  if(v<=CPL_IDEAL){ kind='--heat-fat'; t=Math.min(1,(CPL_IDEAL-v)/(CPL_IDEAL-CPL_GOOD)); }
+  else { kind='--heat-gasto'; t=Math.min(1,(v-CPL_IDEAL)/(CPL_BAD-CPL_IDEAL)); }
+  const c=hx2rgb(cvar(kind));
+  return `rgba(${c[0]},${c[1]},${c[2]},${(0.10+0.5*t).toFixed(3)})`;
 }
 const HEAT_HUE={gasto:'--heat-gasto',fat:'--heat-fat',roas:'--heat-roas'};
 function heat(v,lo,hi,kind){
@@ -264,6 +275,8 @@ function cplDimChart(id,rows,key,nameFn){
 /* ---------------- colunas ---------------- */
 const METRIC_COLS=[
   {key:'gasto',label:'Gasto',heat:'gasto',type:'brl',w:100},
+  {key:'ld',label:'Leads',heat:'fat',type:'int',w:72},
+  {key:'cpl',label:'CPL',heat:'cpl',type:'brl',w:82,tip:'Mapa de calor fixo: CPL ideal R$ 5 · verde abaixo (forte em R$ 3 ou menos) · vermelho acima (forte em R$ 10 ou mais)'},
   {key:'meta',label:'% Meta plat.',heat:'fat',type:'pct',w:104,tip:'Gasto (Meta c/ imposto) ÷ meta de investimento da plataforma nas semanas do período'},
   {key:'share',label:'% do Gasto',heat:'fat',type:'pct',w:92,tip:'Participação no gasto total do período'},
   {key:'im',label:'Impressões',heat:'fat',type:'int',w:96},
@@ -273,8 +286,6 @@ const METRIC_COLS=[
   {key:'cpc',label:'CPC',heat:'gasto',type:'brl',w:76},
   {key:'vis',label:'Visitas',heat:'fat',type:'int',w:76,tip:'Meta: visualizações da página de destino · Google: cliques'},
   {key:'cpv',label:'Custo/Visita',heat:'gasto',type:'brl',w:96},
-  {key:'ld',label:'Leads',heat:'fat',type:'int',w:72},
-  {key:'cpl',label:'CPL',heat:'gasto',type:'brl',w:82},
   {key:'conv',label:'Conv. Página',heat:'fat',type:'pct',w:100,tip:'Leads ÷ Visitas'},
 ];
 function metricCells(d){ const o={}; METRIC_COLS.forEach(c=>o[c.key]=d[c.key]); return o; }
@@ -656,6 +667,36 @@ document.getElementById('clearBtn').addEventListener('click',()=>{ STATE.selC.cl
 document.getElementById('refreshBtn').addEventListener('click',function(){ this.classList.add('loading'); location.replace(location.pathname+'?t='+Date.now()+location.hash); });
 document.getElementById('weekSel').addEventListener('change',e=>{ if(e.target.value) pickWeek(e.target.value); });
 window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(PAGES[h]&&h!==STATE.page) setPage(h); });
+
+/* ---------------- barra de rolagem lateral fixa no rodapé ----------------
+   Enquanto uma tabela larga está na tela e o fim dela está abaixo da janela,
+   mostra uma barra de rolagem horizontal presa no rodapé, sincronizada com ela. */
+(function(){
+  const bar=document.createElement('div'); bar.id='hScrollBar'; bar.innerHTML='<div></div>'; document.body.appendChild(bar);
+  const inner=bar.firstChild; let cur=null, lock=false;
+  function pick(){
+    const vh=window.innerHeight; let best=null;
+    document.querySelectorAll('#page-funil.active .tbl-wrap').forEach(w=>{
+      if(w.scrollWidth<=w.clientWidth+2) return;
+      const r=w.getBoundingClientRect();
+      if(r.top<vh-60&&r.bottom>vh&&r.bottom-vh>8) { if(!best||r.top>best.getBoundingClientRect().top) best=w; }
+    });
+    return best;
+  }
+  function sync(){
+    const w=pick();
+    if(w!==cur){ if(cur) cur.removeEventListener('scroll',fromWrap); cur=w; if(cur) cur.addEventListener('scroll',fromWrap); }
+    if(!cur){ bar.style.display='none'; return; }
+    const r=cur.getBoundingClientRect();
+    bar.style.display='block'; bar.style.left=r.left+'px'; bar.style.width=r.width+'px';
+    inner.style.width=cur.scrollWidth+'px';
+    lock=true; bar.scrollLeft=cur.scrollLeft; lock=false;
+  }
+  function fromWrap(){ if(lock) return; lock=true; bar.scrollLeft=cur.scrollLeft; lock=false; }
+  bar.addEventListener('scroll',()=>{ if(lock||!cur) return; lock=true; cur.scrollLeft=bar.scrollLeft; lock=false; });
+  window.addEventListener('scroll',sync,{passive:true}); window.addEventListener('resize',sync);
+  setInterval(sync,800);
+})();
 
 /* ---------------- boot ---------------- */
 const upd=document.getElementById('updated'); if(upd) upd.innerHTML='Última atualização:<br>'+esc(D.generatedAtBR||'-')+' (BRT)';
