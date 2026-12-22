@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="hm.css?t=20261216c">
 <link rel="stylesheet" href="pompeu.css?t=20261216c">
-<link rel="stylesheet" href="funil.css?t=20261221c">
+<link rel="stylesheet" href="funil.css?t=20261222b">
 </head>
 <body>
 <input type="checkbox" id="navToggle">
@@ -18,6 +18,7 @@
     <div class="sec">Dashboards</div>
     <div class="nav-item active" data-page="funil"><span class="ic">◱</span> Funil Terça</div>
     <div class="nav-item" data-page="segunda"><span class="ic">◰</span> Funil Segunda</div>
+    <div class="nav-item nav-sub" data-page="segunda2"><span class="ic">↳</span> Segunda S2</div>
     <div class="nav-item" data-page="metas"><span class="ic">◎</span> Metas &amp; Plano</div>
     <div class="nav-item" data-page="grupos"><span class="ic">◨</span> Entrada nos Grupos</div>
     <div class="nav-item" data-page="pages"><span class="ic">▤</span> Visão das Páginas</div>
@@ -68,6 +69,7 @@
 
       <!-- ===================== FUNIL TERÇA ===================== -->
       <div class="page hm active" id="page-funil">
+        <div class="quick-range seg-tabs" id="segTabs" hidden></div>
         <div id="weekStrip"></div>
         <div id="fHeader"></div>
         <h2 class="sec-title">Funil &amp; combinação diária</h2>
@@ -127,6 +129,6 @@
 <script src="data.js?t=202612220913"></script>
 <script src="metas.js?t=20261216c"></script>
 <script src="app.js?t=20261216c"></script>
-<script src="funil.js?t=20261221c"></script>
+<script src="funil.js?t=20261222b"></script>
 </body>
 </html>

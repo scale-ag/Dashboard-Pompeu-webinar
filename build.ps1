@@ -909,7 +909,7 @@ try {
 # 22/12: Segunda S2 = SO os leads com a tag nova (WBN-2026-SEMANAL-SEG-2) e gasto/leads a partir do 1o dia
 #   em que a tag nova aparece (data da virada). Dedup de email so dentro da S2 (quem ja era da S1 e se
 #   inscreveu de novo conta na S2).
-$seg2s2 = $null; $SEG2_S2_FROM = ''
+$seg2s2 = $null; $SEG2_S2_FROM = ''; $SEG2_S2_RATIO = 1
 try {
   $s2Rows = New-Object System.Collections.ArrayList; $tagDay = @{}
   foreach ($x in $segRows) {
@@ -921,6 +921,13 @@ try {
   Write-Host "   [seg2s2] $($s2Rows.Count) leads com $TAG_SEG2_S2 desde $SEG2_S2_FROM"
   if ($s2Rows.Count -gt 0) {
     $s2I = Build-Funnel 'seg2s2' $TAG_SEG2_S2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -dateFrom $SEG2_S2_FROM -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO -extraLeadRows $s2Rows
+    # dia da virada: a planilha de gasto e diaria (sem hora) -> o gasto desse dia e dividido entre S1 e S2
+    #   na proporcao dos leads do dia que ja vieram com a tag nova (ex 21/12: 13 de 77 = 17%).
+    $nAll = 0; $nNew = 0
+    foreach ($k in $tagDay.Keys) { if ($k.StartsWith("$SEG2_S2_FROM ")) { $nAll += $tagDay[$k]; if ($k.IndexOf($TAG_SEG2_S2) -ge 0) { $nNew += $tagDay[$k] } } }
+    $SEG2_S2_RATIO = if ($nAll -gt 0) { [Math]::Round($nNew / $nAll, 4) } else { 1 }
+    foreach ($n in @($s2I.grain.Values)) { if ($n.d -eq $SEG2_S2_FROM) { $n.sp *= $SEG2_S2_RATIO; $n.im *= $SEG2_S2_RATIO; $n.ck *= $SEG2_S2_RATIO; $n.lp *= $SEG2_S2_RATIO; $n.rc *= $SEG2_S2_RATIO; $n.px *= $SEG2_S2_RATIO } }
+    Write-Host "   [seg2s2] dia da virada $SEG2_S2_FROM : $nNew de $nAll leads com a tag nova -> gasto do dia x $SEG2_S2_RATIO"
     $seg2s2 = Finalize-Funnel $s2I 0 $false
   }
 } catch { Write-Host "   [seg2s2] FALHOU: $_" }
@@ -1177,6 +1184,7 @@ $payload = @{
   seg2          = $(if ($null -ne $seg2) { FunnelPayload $seg2 } else { $null })
   seg2s2        = $(if ($null -ne $seg2s2) { FunnelPayload $seg2s2 } else { $null })
   seg2s2From    = $SEG2_S2_FROM
+  seg2s2Ratio   = $SEG2_S2_RATIO
   orgLeads      = $orgLeads
   grupos        = $grupos
   pesquisa      = @{

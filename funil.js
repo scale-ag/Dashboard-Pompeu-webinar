@@ -14,6 +14,9 @@ const D=window.POMPEU||{}, NM=D.names||{c:[],s:[],a:[]};
 const FUNNELS={
   ter:{grain:(D.live||{}).grain||[], metas:(window.METAS_TERCA||[]).slice(), ws:3, wsTxt:'qua→ter', title:'Funil Terça', name:'terça'},
   seg:{grain:(D.seg2||{}).grain||[], metas:(window.METAS_SEGUNDA||[]).slice(), ws:2, wsTxt:'ter→seg', title:'Funil Segunda', name:'segunda'},
+  /* 22/12: Segunda S2 = só leads da tag WBN-2026-SEMANAL-SEG-2, gasto e leads a partir do dia em que a tag virou */
+  s2:{grain:(D.seg2s2||{}).grain||[], metas:(window.METAS_SEGUNDA||[]).filter(m=>m.to>=(D.seg2s2From||'9999')&&m.from>=(D.seg2s2From||'9999')),   /* só metas da S2 em diante (a da S1 não vale aqui) */
+      ws:2, wsTxt:'ter→seg', title:'Funil Segunda · S2', name:'segunda', def:'todo'},
 };
 let FK='ter', GRAIN=FUNNELS.ter.grain;
 const TAX=D.taxMultiplier||1.1385;
@@ -624,16 +627,18 @@ function renderPlatSw(){
 }
 
 /* ---------------- navegação ---------------- */
-const PAGES={funil:'Funil Terça',segunda:'Funil Segunda',metas:'Metas & Plano',grupos:'Entrada nos Grupos',pages:'Visão das Páginas'};
-const isFunnelPage=p=>p==='funil'||p==='segunda';
+const PAGES={funil:'Funil Terça',segunda:'Funil Segunda',segunda2:'Funil Segunda · S2',metas:'Metas & Plano',grupos:'Entrada nos Grupos',pages:'Visão das Páginas'};
+const isFunnelPage=p=>p==='funil'||p==='segunda'||p==='segunda2';
+const PAGE_FK={funil:'ter',segunda:'seg',segunda2:'s2'};
 function setPage(p,noRender){
   if(!PAGES[p]) p='funil';
-  const prevFK=FK, nk=p==='segunda'?'seg':'ter';
+  const prevFK=FK, nk=PAGE_FK[p]||(FK==='s2'?'s2':FK==='seg'?'seg':'ter');
   STATE.page=p;
-  if(p==='metas'&&window.POMPEU_APP&&window.POMPEU_APP.metasFunnel) window.POMPEU_APP.metasFunnel(FK);   /* Metas abre no funil que estava sendo visto */
-  if(nk!==prevFK){ useFunnel(nk); STATE.selC.clear(); STATE.selA.clear(); STATE.selAd.clear(); STATE.selDays.clear(); applyPreset('semana'); }
+  if(p==='metas'&&window.POMPEU_APP&&window.POMPEU_APP.metasFunnel) window.POMPEU_APP.metasFunnel(FK==='s2'?'seg':FK);   /* Metas abre no funil que estava sendo visto */
+  if(nk!==prevFK){ useFunnel(nk); STATE.selC.clear(); STATE.selA.clear(); STATE.selAd.clear(); STATE.selDays.clear(); applyPreset(FUNNELS[nk].def||'semana'); }
   const nt=document.getElementById('funilNote'); if(nt) nt.innerHTML=nt.innerHTML.replace(/(terça|segunda)/,FUNNELS[FK].name);
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===p));
+  renderSegTabs(p);
   document.getElementById('page-funil').classList.toggle('active',isFunnelPage(p));
   document.getElementById('page-pompeu').classList.toggle('active',!isFunnelPage(p));
   document.getElementById('ptitle').textContent=PAGES[p];
@@ -642,6 +647,16 @@ function setPage(p,noRender){
   if(location.hash.slice(1)!==p) history.replaceState(null,'','#'+p);
   syncDateInputs();
   if(!noRender){ renderAll(); window.scrollTo(0,0); }
+}
+/* sub-abas do Funil Segunda: geral (todas as tags) × S2 (só tag nova, desde a virada) */
+function renderSegTabs(p){
+  const el=document.getElementById('segTabs'); if(!el) return;
+  const on=p==='segunda'||p==='segunda2'; el.hidden=!on; if(!on) return;
+  const from=D.seg2s2From?brdate(D.seg2s2From).slice(0,5):'';
+  el.innerHTML='<span class="qr-l">Funil Segunda:</span>'+
+    `<button class="chip${p==='segunda'?' active':''}" data-p="segunda">Geral · todas as tags</button>`+
+    `<button class="chip${p==='segunda2'?' active':''}" data-p="segunda2">Segunda S2 · tag SEG-2${from?' desde '+from:''}</button>`;
+  el.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.p)));
 }
 /* atalhos de período em cima da tabela diária (1 clique filtra a aba inteira) */
 const QUICK=[['hoje','Hoje'],['ontem','Ontem'],['3d','3 dias'],['7d','7 dias'],['14d','14 dias'],['todo','Tudo']];

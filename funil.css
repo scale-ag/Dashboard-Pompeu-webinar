@@ -95,3 +95,6 @@ body.pg-pompeu .week-sel{display:none}
 .quick-range .qr-l{font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; margin-right:4px}
 
 .cpl-star{font-size:8px; line-height:1; vertical-align:super; margin-right:3px; color:#f5b301}
+
+.nav-item.nav-sub{padding-left:38px; font-size:13px}
+.seg-tabs{border-top:0; padding:0 0 12px}
