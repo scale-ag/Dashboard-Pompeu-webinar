@@ -61,6 +61,7 @@ $G_LEADS_QUA       = 'v10'             # leads do funil quarta (tag WBN-2026-SEM
 $CAMP_SEG2         = 'SEGUNDA'         # 16/12: funil NOVO de SEGUNDA (webinar na segunda) = toda campanha com SEGUNDA no nome -> fora do live/terca
 $G_LEADS_SEG2      = 1064639048        # 16/12: leads do funil segunda = aba V10 (gid 1064639048) da planilha de leads
 $TAG_SEG2          = 'WBN-2026-SEMANAL-SEG-'   # ...tag WBN-2026-SEMANAL-SEG-1, -2... (NAO pega as antigas WBN-2026-SEMANAL-SEGUNDA-*)
+$TAG_SEG2_S2       = 'WBN-2026-SEMANAL-SEG-2'  # 22/12: aba Segunda S2 = so leads da tag nova, a partir do dia da virada
 $CAMP_EXCL_LIVE    = "$CAMP_PERP;$CAMP_QUA;$CAMP_SEG2"   # funis que saem do live/terca
 $CAMP_LIVE_ANY      = 'WBNDIARIO'    # 22/10: QUALQUER campanha WBN-DIARIO entra no funil live...
 $CAMP_LIVE_ANY_FROM = '2026-10-01'   # ...mas so a partir desta data (antes disso WBN-DIARIO = funis velhos 2DIAS/CALC/URL-Investimentos)
@@ -905,6 +906,24 @@ try {
   $seg2I = Build-Funnel 'seg2' $TAG_SEG2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO -extraLeadRows $segRows
   $seg2 = Finalize-Funnel $seg2I 0 $false
 } catch { Write-Host "   [seg2] FALHOU: $_" }
+# 22/12: Segunda S2 = SO os leads com a tag nova (WBN-2026-SEMANAL-SEG-2) e gasto/leads a partir do 1o dia
+#   em que a tag nova aparece (data da virada). Dedup de email so dentro da S2 (quem ja era da S1 e se
+#   inscreveu de novo conta na S2).
+$seg2s2 = $null; $SEG2_S2_FROM = ''
+try {
+  $s2Rows = New-Object System.Collections.ArrayList; $tagDay = @{}
+  foreach ($x in $segRows) {
+    $p = ([string]$x[9]).Split('/'); $dk = if ($p.Count -eq 3) { "$($p[2])-$($p[1])-$($p[0])" } else { '?' }
+    $tg = ([string]$x[3]).Trim(); $tagDay["$dk $tg"] = [int]$tagDay["$dk $tg"] + 1
+    if ($tg.IndexOf($TAG_SEG2_S2) -ge 0) { [void]$s2Rows.Add($x); if ($dk -ne '?' -and ($SEG2_S2_FROM -eq '' -or $dk -lt $SEG2_S2_FROM)) { $SEG2_S2_FROM = $dk } }
+  }
+  foreach ($k in ($tagDay.Keys | Sort-Object | Select-Object -Last 12)) { Write-Host "   [seg2s2] $k = $($tagDay[$k])" }
+  Write-Host "   [seg2s2] $($s2Rows.Count) leads com $TAG_SEG2_S2 desde $SEG2_S2_FROM"
+  if ($s2Rows.Count -gt 0) {
+    $s2I = Build-Funnel 'seg2s2' $TAG_SEG2_S2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -dateFrom $SEG2_S2_FROM -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO -extraLeadRows $s2Rows
+    $seg2s2 = Finalize-Funnel $s2I 0 $false
+  }
+} catch { Write-Host "   [seg2s2] FALHOU: $_" }
 
 # ---- dimension metadata (labels + peso) ---------------------------------
 $DIMS = @(
@@ -1156,6 +1175,8 @@ $payload = @{
   live          = FunnelPayload $live
   cap30         = FunnelPayload $cap30
   seg2          = $(if ($null -ne $seg2) { FunnelPayload $seg2 } else { $null })
+  seg2s2        = $(if ($null -ne $seg2s2) { FunnelPayload $seg2s2 } else { $null })
+  seg2s2From    = $SEG2_S2_FROM
   orgLeads      = $orgLeads
   grupos        = $grupos
   pesquisa      = @{
