@@ -431,9 +431,12 @@ function renderWeekStrip(){
       ${FK==='ter'?'<button class="btn" id="wsGo">Ver Metas &amp; Plano →</button>':''}</div>
     <div class="ws-grid">
       <div class="ws-c"><div class="ws-l">Investido na semana</div><div class="ws-v">${brl0(tot)}</div>${bar(pgoal)}<div class="ws-x">${pct1(pgoal)} da meta de <b>${brl0(goal)}</b></div></div>
-      <div class="ws-c"><div class="ws-l">Ritmo vs plano até hoje</div><div class="ws-v ${cls(ritmo)}">${pct1(ritmo)}</div><div class="ws-x">plano acumulado <b>${brl0(pg+pm)}</b></div></div>
+      ${W.plan?`      <div class="ws-c"><div class="ws-l">Ritmo vs plano até hoje</div><div class="ws-v ${cls(ritmo)}">${pct1(ritmo)}</div><div class="ws-x">plano acumulado <b>${brl0(pg+pm)}</b></div></div>
       <div class="ws-c"><div class="ws-l">Google · real × plano</div><div class="ws-v">${brl0(g)}</div>${bar(pgAll?g/pgAll:null)}<div class="ws-x">plano até hoje <b>${brl0(pg)}</b> · semana <b>${brl0(pgAll)}</b></div></div>
-      <div class="ws-c"><div class="ws-l">Meta · real × plano</div><div class="ws-v">${brl0(m)}</div>${bar(pmAll?m/pmAll:null)}<div class="ws-x">plano até hoje <b>${brl0(pm)}</b> · semana <b>${brl0(pmAll)}</b></div></div>
+      <div class="ws-c"><div class="ws-l">Meta · real × plano</div><div class="ws-v">${brl0(m)}</div>${bar(pmAll?m/pmAll:null)}<div class="ws-x">plano até hoje <b>${brl0(pm)}</b> · semana <b>${brl0(pmAll)}</b></div></div>`:`
+      <div class="ws-c"><div class="ws-l">Precisa por dia até ${esc(brdate(W.to).slice(0,5))}</div><div class="ws-v">${brl0(Math.max(0,goal-tot)/Math.max(1,n-done+1))}</div><div class="ws-x">falta <b>${brl0(Math.max(0,goal-tot))}</b> em ${Math.max(1,n-done+1)} dia(s), contando hoje · sem plano por dia</div></div>
+      <div class="ws-c"><div class="ws-l">Google · investido</div><div class="ws-v">${brl0(g)}</div>${bar(tot?g/tot:null)}<div class="ws-x">${pct1(tot?g/tot:null)} do investido na semana</div></div>
+      <div class="ws-c"><div class="ws-l">Meta · investido</div><div class="ws-v">${brl0(m)}</div>${bar(tot?m/tot:null)}<div class="ws-x">${pct1(tot?m/tot:null)} do investido na semana</div></div>`}
       <div class="ws-c"><div class="ws-l">Leads na semana</div><div class="ws-v">${intf(ld)}</div><div class="ws-x">CPL <b>${brl(ld?tot/ld:null)}</b> · falta investir <b>${brl0(Math.max(0,goal-tot))}</b></div></div>
     </div></div>`;
   const b=document.getElementById('wsGo'); if(b) b.addEventListener('click',()=>setPage('metas'));

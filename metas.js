@@ -64,5 +64,7 @@ window.METAS_TERCA = [
 window.METAS_SEGUNDA = [
   // S1: funil começou qua 16/12 · meta R$ 3 mil até a aula de seg 21/12 (R$ 250/dia Google + R$ 250/dia Meta c/ imposto)
   { key: 'g1', label: 'Segunda S1', from: '2026-12-15', to: '2026-12-21', de: 'ter 15/12 (início qua 16/12)', ate: 'seg 21/12 (até a aula)', goal: 3000,
-    plan: [[0, 0], [250, 250], [250, 250], [250, 250], [250, 250], [250, 250], [250, 250]], planNote: 'meta R$ 3 mil · R$ 500/dia' }
+    plan: [[0, 0], [250, 250], [250, 250], [250, 250], [250, 250], [250, 250], [250, 250]], planNote: 'meta R$ 3 mil · R$ 500/dia' },
+  // S2 (tag SEG-2 virou seg 21/12): meta R$ 8 mil até a aula de seg 28/12, SEM plano por dia (só o total da semana)
+  { key: 'g2', label: 'Segunda S2', from: '2026-12-22', to: '2026-12-28', de: 'ter 22/12', ate: 'seg 28/12 (até a aula)', goal: 8000, planNote: 'meta R$ 8 mil na semana · sem plano por dia' }
 ];
