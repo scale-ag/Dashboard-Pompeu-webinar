@@ -53,7 +53,10 @@ window.METAS_TERCA = [
       plan: [[7466, 621], [3028, 25], [11350, 4300], [13350, 5050], [14200, 5350], [17850, 6750], [7756, 2904]], planNote: 'meta R$ 100 mil · plano do cliente 13/12' },
     // S11 (qua 16/12 → ter 22/12): meta R$100k (Google 85k + Meta 15k c/ imposto), plano do cliente 16/12.
     { key: 's11', label: 'Webinar S11', from: '2026-12-16', to: '2026-12-22', de: 'qua 16/12', ate: 'ter 22/12 (até a aula)', goal: 100000,
-      plan: [[9350, 1650], [10200, 1800], [11050, 1950], [12750, 2250], [14450, 2550], [18700, 3300], [8500, 1500]], planNote: 'meta R$ 100 mil · plano do cliente 16/12' }
+      plan: [[9350, 1650], [10200, 1800], [11050, 1950], [12750, 2250], [14450, 2550], [18700, 3300], [8500, 1500]], planNote: 'meta R$ 100 mil · plano do cliente 16/12' },
+    // S12 (qua 23/12 → ter 29/12, aula 29/12 19h30; cliente chama de "semanal 13"): meta R$110k (Google 93,5k + Meta 16,5k c/ imposto), plano do cliente 23/12. Sex 25/12 = feriado.
+    { key: 's12', label: 'Webinar S12', from: '2026-12-23', to: '2026-12-29', de: 'qua 23/12', ate: 'ter 29/12 (até a aula)', goal: 110000,
+      plan: [[9350, 1650], [10285, 1815], [4675, 825], [16830, 2970], [18700, 3300], [20570, 3630], [13090, 2310]], planNote: 'meta R$ 110 mil · plano do cliente 23/12 (sex 25/12 feriado)' }
   ];
 
 /* =====================================================================

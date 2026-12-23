@@ -59,7 +59,22 @@ function weekStart(ds){ const dt=new Date(ds+'T00:00:00'); const back=(dt.getDay
 /* ---------------- metas (metas.js) ---------------- */
 function weekOf(d){ return METAS.find(w=>d>=w.from&&d<=w.to)||null; }
 /* plano do dia [Google, Meta] (Meta c/ imposto) */
-function planOf(d){ const w=weekOf(d); if(!w||!w.plan) return null; const p=w.plan[ndays(w.from,d)-1]; return p?{g:p[0]||0,m:p[1]||0,w}:null; }
+/* Replanejamento automático: a meta de cada plataforma na semana é fixa. De HOJE em diante, o plano do dia =
+   (total da plataforma − gasto real até ontem) dividido pelos dias que faltam, no peso do plano original.
+   Se gastou acima do plano, os próximos dias diminuem; se gastou abaixo, aumentam. Dias passados mantêm o plano original. */
+const REPLAN={};
+function replanWeek(w){
+  const ck=FK+'|'+w.key; if(REPLAN[ck]) return REPLAN[ck];
+  const real={}; GRAIN.forEach(r=>{ if(r.d>=w.from&&r.d<TODAY&&r.d<=w.to){ const k=r.p==='m'?'m':'g'; real[k]=(real[k]||0)+(r.sp||0); } });
+  const out=w.plan.map(p=>[p[0]||0,p[1]||0]);
+  [0,1].forEach(pi=>{ let tot=0,W=0; w.plan.forEach((p,i)=>{ tot+=p[pi]||0; if(addDays(w.from,i)>=TODAY) W+=p[pi]||0; });
+    const left=Math.max(0,tot-(real[pi?'m':'g']||0));
+    w.plan.forEach((p,i)=>{ if(addDays(w.from,i)>=TODAY) out[i][pi]=W>0?left*(p[pi]||0)/W:0; }); });
+  return REPLAN[ck]=out;
+}
+function planOf(d){ const w=weekOf(d); if(!w||!w.plan) return null; const i=ndays(w.from,d)-1, p=w.plan[i]; if(!p) return null;
+  if(d>=TODAY&&w.from<TODAY){ const a=replanWeek(w)[i]; return {g:a[0],m:a[1],w,adj:true,og:p[0]||0,om:p[1]||0}; }
+  return {g:p[0]||0,m:p[1]||0,w}; }
 function weekGoal(w){ let g=0,m=0; (w.plan||[]).forEach(p=>{g+=p[0]||0;m+=p[1]||0;}); const goal=w.goal||(g+m);
   if(!(g+m)){ return {goal,g:0,m:0}; } return {goal,g:goal*g/(g+m),m:goal*m/(g+m)}; }
 /* soma das metas das semanas que encostam no período + plano/gasto acumulado até hoje */
@@ -298,8 +313,8 @@ const METRIC_COLS=[
 function metricCells(d){ const o={}; METRIC_COLS.forEach(c=>o[c.key]=d[c.key]); return o; }
 const DAILY_COLS=[{key:'date',label:'Data',type:'date'},{key:'wd',label:'Dia',type:'dim',w:56},
   {key:'sem',label:'Semana',type:'dim',w:70},
-  {key:'gG',label:'Gasto Google',heat:'gasto',type:'brl',w:104},{key:'pG',label:'Plano Google',type:'brl',w:104},{key:'rG',label:'Google ÷ plano',type:'html',w:110},
-  {key:'gM',label:'Gasto Meta',heat:'gasto',type:'brl',w:100},{key:'pM',label:'Plano Meta',type:'brl',w:96},{key:'rM',label:'Meta ÷ plano',type:'html',w:104},
+  {key:'gG',label:'Gasto Google',heat:'gasto',type:'brl',w:104},{key:'pG',label:'Plano Google',type:'brl',w:104,tip:'Plano do dia. De hoje em diante é replanejado sozinho: o que passou ou faltou nos dias anteriores é redistribuído nos dias que faltam, pra fechar a meta da semana'},{key:'rG',label:'Google ÷ plano',type:'html',w:110},
+  {key:'gM',label:'Gasto Meta',heat:'gasto',type:'brl',w:100},{key:'pM',label:'Plano Meta',type:'brl',w:96,tip:'Plano do dia (Meta c/ imposto). De hoje em diante é replanejado sozinho pra fechar a meta da semana'},{key:'rM',label:'Meta ÷ plano',type:'html',w:104},
   {key:'acum',label:'Acum. semana',type:'brl',w:110,tip:'Gasto acumulado da semana (qua→ter) até o dia · Meta c/ imposto'},{key:'pmeta',label:'% da meta sem.',type:'html',w:116,tip:'Acumulado da semana ÷ meta de investimento da semana'}]
   .concat(METRIC_COLS.filter(c=>c.key!=='meta'&&c.key!=='share'));
 function pacePill(v){ if(!ok(v)) return '<span class="pace off">—</span>'; const c=v>=0.9&&v<=1.1?'ok':(v<0.75||v>1.3?'bad':'warn'); return `<span class="pace ${c}">${pct1(v)}</span>`; }
