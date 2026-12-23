@@ -495,6 +495,30 @@ function platSplit(rows){
   rows.forEach(r=>{ add(G.all,r); add(G[r.p==='m'?'m':'g'],r); });
   const o={}; Object.keys(G).forEach(k=>o[k]=derive(G[k])); return o;
 }
+/* ---- meta de investimento × investido no período filtrado ----
+   meta do período = soma do plano de cada dia do período (até hoje). Período só com HOJE usa o plano de hoje
+   replanejado; período maior usa o plano original de cada dia. Meta c/ imposto (sem imposto se o toggle estiver desligado). */
+function periodDays(){
+  if(STATE.selDays.size) return [...STATE.selDays].filter(d=>d<=TODAY).sort();
+  const out=[]; if(!STATE.from) return out; let d=STATE.from; const end=STATE.to<TODAY?STATE.to:TODAY;
+  while(d<=end){ out.push(d); d=addDays(d,1); } return out;
+}
+function periodGoal(){
+  const days=periodDays(), onlyToday=days.length===1&&days[0]===TODAY; let g=0,m=0,n=0;
+  days.forEach(d=>{ const w=weekOf(d); if(!w||!w.plan) return; const i=ndays(w.from,d)-1, o=w.plan[i]; if(!o) return;
+    let pg=o[0]||0, pm=o[1]||0; if(onlyToday){ const p=planOf(d); if(p){ pg=p.g; pm=p.m; } }
+    g+=pg; m+=pm*mf(); n++; });
+  return {g,m,all:g+m,n,days:days.length,onlyToday,hasToday:days.includes(TODAY)};
+}
+function metaCmp(real,goal,label){
+  if(!goal) return `<div class="mc mc-off"><span class="mc-l">${label}</span><span class="mc-x">sem meta de investimento neste período</span></div>`;
+  const r=real/goal, diff=real-goal, st=r>1.05?'over':r>=0.95?'ok':'under';
+  const txt=st==='over'?`passou <b>${brl0(diff)}</b> da meta`:st==='ok'?`na meta (${diff>=0?'+':'−'}${brl0(Math.abs(diff))})`:`faltam <b>${brl0(-diff)}</b> pra meta`;
+  return `<div class="mc mc-${st}"><span class="mc-l">${label}</span>
+    <span class="mc-v">${brl0(real)} <small>de ${brl0(goal)}</small></span>
+    <span class="mc-bar"><i style="width:${Math.min(100,r*100/1.3).toFixed(1)}%"></i><em style="left:${(100/1.3).toFixed(1)}%"></em></span>
+    <span class="mc-p">${pct1(r)}</span><span class="mc-x">${st==='over'?'▲ ':st==='under'?'▼ ':'✓ '}${txt}</span></div>`;
+}
 function renderHeader(id,rows,pw){
   const el=document.getElementById(id); if(!el) return;
   const X=platSplit(rows), P=pw?platSplit(scope(null).filter(r=>inRange(r.d,pw.from,pw.to))):null;
@@ -504,10 +528,20 @@ function renderHeader(id,rows,pw){
     return `<div class="hp" style="--pc:${color}"><div class="hp-t"><span class="dot" style="background:${color}"></span>${name}<small>${pct1(x.gasto&&X.all.gasto?x.gasto/X.all.gasto:null)} do investimento</small></div>
       <div class="hk-row">${kpi('Investimento',brl(x.gasto),dl(k,'gasto'))}${kpi('Leads',intf(x.ld),dl(k,'ld'))}${kpi('CPL',brl(x.cpl),dl(k,'cpl'),'cpl')}</div>
 </div>`; };
-  const A=X.all;
+  const A=X.all, PG=periodGoal(), sel=STATE.selC.size||STATE.selA.size||STATE.selAd.size;
+  const gAll=(STATE.plat!=='m'?PG.g:0)+(STATE.plat!=='g'?PG.m:0);
+  /* temperatura: o plano do webinar é todo FRIO (não há meta de quente) */
+  let tq=0,tf=0; rows.forEach(r=>{ const v=(r.sp||0)*(r.p==='m'?mf():1); if(tempOf(r.c)==='q') tq+=v; else if(tempOf(r.c)==='f') tf+=v; });
+  const per=PG.onlyToday?'hoje (plano replanejado, dia ainda parcial)':PG.days===1?'do dia':`de ${PG.days} dias${PG.hasToday?' · hoje ainda parcial':''}`;
+  const metaBox=`<div class="mcw"><div class="mcw-t">Meta de investimento × investido · ${per}${sel?' · <span class="mc-warn">filtro de campanha/conjunto/anúncio ativo: comparando só o selecionado com a meta inteira</span>':''}</div>
+    ${metaCmp(A.gasto,gAll,'Geral')}
+    ${STATE.plat!=='m'?metaCmp(X.g.gasto,PG.g,'Google'):''}${STATE.plat!=='g'?metaCmp(X.m.gasto,PG.m,'Meta'):''}
+    ${STATE.temp!=='f'?metaCmp(tq,0,'🔥 Quente').replace('sem meta de investimento neste período','sem meta (o plano do webinar é todo frio)'+(tq?' · investido '+brl0(tq):'')):''}
+    ${STATE.temp!=='q'?metaCmp(tf,gAll,'❄️ Frio'):''}</div>`;
   el.innerHTML=`<div class="hdr">
     <div class="hp hp-all"><div class="hp-t">Total do período<small>${STATE.tax?'Meta c/ imposto':'Meta sem imposto'} · leads atribuídos às campanhas</small></div>
       <div class="hk-row">${kpi('Investimento total',brl(A.gasto),dl('all','gasto'),'big')}${kpi('Leads total',intf(A.ld),dl('all','ld'),'big')}${kpi('CPL geral',brl(A.cpl),dl('all','cpl'),'big cpl')}</div>
+      ${metaBox}
 </div></div>
     <div class="hdr-plats">${plat('m','Meta Ads',colM())}${plat('g','Google Ads',colG())}</div>
   </div>`;
