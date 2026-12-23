@@ -536,7 +536,7 @@ function renderHeader(id,rows,pw){
   const metaBox=`<div class="mcw"><div class="mcw-t">Meta de investimento × investido · ${per}${sel?' · <span class="mc-warn">filtro de campanha/conjunto/anúncio ativo: comparando só o selecionado com a meta inteira</span>':''}</div>
     ${metaCmp(A.gasto,gAll,'Geral')}
     ${STATE.plat!=='m'?metaCmp(X.g.gasto,PG.g,'Google'):''}${STATE.plat!=='g'?metaCmp(X.m.gasto,PG.m,'Meta'):''}
-    ${STATE.temp!=='f'?metaCmp(tq,0,'🔥 Quente').replace('sem meta de investimento neste período','sem meta (o plano do webinar é todo frio)'+(tq?' · investido '+brl0(tq):'')):''}
+    ${tq?metaCmp(tq,0,'🔥 Quente').replace('sem meta de investimento neste período','sem meta (o webinar só roda frio) · investido '+brl0(tq)):''}
     ${STATE.temp!=='q'?metaCmp(tf,gAll,'❄️ Frio'):''}</div>`;
   el.innerHTML=`<div class="hdr">
     <div class="hp hp-all"><div class="hp-t">Total do período<small>${STATE.tax?'Meta c/ imposto':'Meta sem imposto'} · leads atribuídos às campanhas</small></div>
@@ -683,7 +683,8 @@ function renderPlatSw(){
 }
 function renderTempSw(){
   const el=document.getElementById('tempSw'); if(!el) return;
-  el.innerHTML=[['all','Quente + Frio'],['q','🔥 Quente'],['f','❄️ Frio']].map(p=>`<button class="chip ${STATE.temp===p[0]?'active':''}" data-t="${p[0]}">${p[1]}</button>`).join('');
+  /* 23/12: webinar só roda FRIO -> selo fixo "Somente frio" no lugar do filtro quente/frio */
+  STATE.temp='all'; el.innerHTML='<span class="chip active temp-only" title="O webinar só roda campanhas frias">❄️ Somente frio</span>'; return;
   el.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{ STATE.temp=c.dataset.t; renderTempSw(); renderAll(); }));
 }
 

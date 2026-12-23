@@ -118,3 +118,4 @@ body.pg-pompeu .week-sel{display:none}
 .hm .mc-under .mc-bar i{background:#f5a524} .hm .mc-under .mc-p,.hm .mc-under .mc-x b{color:#f5a524}
 .hm .mc-off{grid-template-columns:110px 1fr} .hm .mc-off .mc-x{font-style:italic}
 @media (max-width:900px){ .hm .mc{grid-template-columns:90px 1fr 56px} .hm .mc-bar,.hm .mc-x{display:none} }
+.temp-only{cursor:default; pointer-events:none}
