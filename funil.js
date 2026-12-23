@@ -689,7 +689,7 @@ function renderTempSw(){
 }
 
 /* ---------------- navegação ---------------- */
-const PAGES={funil:'Funil Terça',segunda:'Funil Segunda',segunda2:'Funil Segunda · S2',metas:'Metas & Plano',grupos:'Entrada nos Grupos',pages:'Visão das Páginas'};
+const PAGES={funil:'Funil Terça',segunda:'Funil Segunda',segunda2:'Funil Segunda · S2',metas:'Metas & Plano',grupos:'Entrada nos Grupos',debrief:'Debriefing',pages:'Visão das Páginas'};
 const isFunnelPage=p=>p==='funil'||p==='segunda'||p==='segunda2';
 const PAGE_FK={funil:'ter',segunda:'seg',segunda2:'s2'};
 function setPage(p,noRender){
@@ -702,9 +702,11 @@ function setPage(p,noRender){
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===p));
   renderSegTabs(p);
   document.getElementById('page-funil').classList.toggle('active',isFunnelPage(p));
-  document.getElementById('page-pompeu').classList.toggle('active',!isFunnelPage(p));
+  document.getElementById('page-pompeu').classList.toggle('active',!isFunnelPage(p)&&p!=='debrief');
+  const pd=document.getElementById('page-debrief'); if(pd) pd.classList.toggle('active',p==='debrief');
   document.getElementById('ptitle').textContent=PAGES[p];
   document.body.classList.toggle('pg-pompeu',!isFunnelPage(p));
+  document.body.classList.toggle('pg-debrief',p==='debrief');
   document.getElementById('navToggle').checked=false;
   if(location.hash.slice(1)!==p) history.replaceState(null,'','#'+p);
   syncDateInputs();
@@ -730,6 +732,7 @@ function renderQuick(){
 function renderAll(){
   renderFilterBar(); renderWeekSel(); renderQuick();
   if(isFunnelPage(STATE.page)){ renderFunil(); return; }
+  if(STATE.page==='debrief'){ const el=document.getElementById('debriefRoot'); if(el&&window.DEBRIEF_RENDER&&!el.dataset.done){ window.DEBRIEF_RENDER(el); el.dataset.done='1'; } return; }
   if(window.POMPEU_APP){
     try{ window.POMPEU_APP.show(STATE.page,STATE.from,STATE.to); }
     catch(e){ console.error(e); document.getElementById('view-live').innerHTML='<div class="banner">Erro ao montar esta aba: '+esc(e.message)+'</div>'; }

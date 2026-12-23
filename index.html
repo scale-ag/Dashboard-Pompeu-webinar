@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="hm.css?t=20261216c">
 <link rel="stylesheet" href="pompeu.css?t=20261216c">
-<link rel="stylesheet" href="funil.css?t=20261223e">
+<link rel="stylesheet" href="funil.css?t=20261223g">
 </head>
 <body>
 <input type="checkbox" id="navToggle">
@@ -19,6 +19,7 @@
     <div class="nav-item active" data-page="funil"><span class="ic">◱</span> Funil Terça</div>
     <div class="nav-item" data-page="segunda"><span class="ic">◰</span> Funil Segunda</div>
     <div class="nav-item nav-sub" data-page="segunda2"><span class="ic">↳</span> Segunda S2</div>
+    <div class="nav-item" data-page="debrief"><span class="ic">★</span> Debriefing</div>
     <div class="nav-item" data-page="metas"><span class="ic">◎</span> Metas &amp; Plano</div>
     <div class="nav-item" data-page="grupos"><span class="ic">◨</span> Entrada nos Grupos</div>
     <div class="nav-item" data-page="pages"><span class="ic">▤</span> Visão das Páginas</div>
@@ -117,6 +118,9 @@
         </div>
       </div>
 
+      <!-- ===================== DEBRIEFING ===================== -->
+      <div class="page hm" id="page-debrief"><div id="debriefRoot"></div></div>
+
       <!-- ===================== ABAS DO FUNIL (Metas, Grupos, Páginas) ===================== -->
       <div class="page" id="page-pompeu">
         <div id="pompeuRoot"><section class="view active" id="view-live"></section><div id="tooltip" class="chart-tip" hidden></div></div>
@@ -130,6 +134,8 @@
 <script src="data.js?t=202612231538"></script>
 <script src="metas.js?t=20261223a"></script>
 <script src="app.js?t=20261216c"></script>
-<script src="funil.js?t=20261223e"></script>
+<script src="debrief-data.js?t=20261223a"></script>
+<script src="debrief.js?t=20261223b"></script>
+<script src="funil.js?t=20261223g"></script>
 </body>
 </html>
