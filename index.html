@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="hm.css?t=20261216c">
 <link rel="stylesheet" href="pompeu.css?t=20261216c">
-<link rel="stylesheet" href="funil.css?t=20261223i">
+<link rel="stylesheet" href="funil.css?t=20261223j">
 </head>
 <body>
 <input type="checkbox" id="navToggle">
@@ -102,7 +102,7 @@
         <h2 class="sec-title">Otimização · Campanha → Conjunto → Anúncio</h2>
         <p class="note" style="margin-top:-4px">Clique numa linha para filtrar <b>a aba inteira</b> (funil, gráficos, tabela diária e as outras tabelas). Ctrl/⌘ = seleção múltipla. Clique de novo para limpar.</p>
         <div class="table-chart-pair">
-          <div class="thead-title">Campanhas</div>
+          <div class="thead-title">Campanhas<span class="top-f" id="tf-tCamp"></span></div>
           <div class="tbl-wrap tbl-normal"><table class="dt" id="tCamp"></table></div>
           <div class="pair-chart"><div class="pc-title">CPL por campanha, por dia</div><canvas id="chCamp"></canvas></div>
         </div>
@@ -112,7 +112,7 @@
           <div class="pair-chart"><div class="pc-title">CPL por conjunto, por dia</div><canvas id="chAdset"></canvas></div>
         </div>
         <div class="table-chart-pair">
-          <div class="thead-title">Anúncios</div>
+          <div class="thead-title">Anúncios<span class="top-f" id="tf-tAd"></span></div>
           <div class="tbl-wrap tbl-double"><table class="dt" id="tAd"></table></div>
           <div class="pair-chart"><div class="pc-title">CPL por anúncio, por dia</div><canvas id="chAd"></canvas></div>
         </div>
@@ -134,8 +134,8 @@
 <script src="data.js?t=202612231614"></script>
 <script src="metas.js?t=20261223a"></script>
 <script src="app.js?t=20261216c"></script>
-<script src="debrief-data.js?t=20261223c"></script>
+<script src="debrief-data.js?t=20261223e"></script>
 <script src="debrief.js?t=20261223d"></script>
-<script src="funil.js?t=20261223i"></script>
+<script src="funil.js?t=20261223j"></script>
 </body>
 </html>

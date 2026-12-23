@@ -176,7 +176,7 @@ function renderTable(cfg){
       else if(c.heat&&ext[c.key]) bg=`background:${heat(v,ext[c.key][0],ext[c.key][1],c.heat)}`;
       const t=c.type==='dim'?` title="${esc(v)}"`:'';
       const star=c.heat==='cpl'&&ok(v)&&v>0&&v<CPL_EXC?'<span class="cpl-star" title="CPL abaixo de R$ 5">★</span>':'';
-      return `<td class="${c.type==='dim'?'dim':''}${c.type==='html'?' tg':''}" style="${bg}"${t}>${star}${c.type==='dim'&&r.trophy?r.trophy:''}${fmtCell(c.type,v)}</td>`; }).join('');
+      return `<td class="${c.type==='dim'?'dim':''}${c.type==='html'?' tg':''}" style="${bg}"${t}>${star}${fmtCell(c.type,v)}</td>`; }).join('');
     return `<tr class="${sel?'sel':''}" data-k="${encodeURIComponent(r.k)}">${tds}</tr>`;
   }).join(''):`<tr><td class="dim" colspan="${cfg.cols.length}" style="color:var(--muted)">Sem dados no período/filtro.</td></tr>`)+'</tbody>';
   let tfoot='';
@@ -587,21 +587,35 @@ function renderFunil(){
   cplDimChart('chAdset',active('A'),'s',nameS);
   cplDimChart('chAd',active('D'),'a',nameA);
 }
-/* 🏆 troféu (23/12): campanhas e criativos com ROAS > 1,2x no último debriefing (debrief-data.js), só no Funil Terça */
-const TROPHY_MIN=1.2;
+/* Coluna TOP (23/12), a partir do último debriefing de cada funil (debrief-data.js):
+   🏆 = ROAS > 1,2x · foice = muito gasto e pouco retorno (investido >= cutMin do debriefing e ROAS < 0,8x).
+   Terça usa o debriefing 'ter'; Funil Segunda e Segunda S2 usam o 'seg'. Casa por plataforma + nome. */
+const TROPHY_MIN=1.2, CUT_ROAS=0.8;
 const nkey=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-let TROPHY=null;
-/* debriefing de cada funil: terça -> DEBRIEFS key 'ter'; segunda (geral e S2) -> key 'seg'. Casa por plataforma + nome. */
-function trophyOf(kind,name,a){
-  const dk=FK==='ter'?'ter':'seg', DB=(window.DEBRIEFS||[]).find(x=>x.key===dk); if(!DB) return '';
-  if(!TROPHY) TROPHY={};
-  if(!TROPHY[dk]){ const T={c:{},a:{}}; [['c','camps'],['a','ads']].forEach(([k,src])=>(DB[src]||[]).forEach(x=>{ if(x.roas>TROPHY_MIN) T[k][(x.plat==='Meta'?'m':'g')+'|'+nkey(x.full)]=x; })); TROPHY[dk]=T; }
-  const T=TROPHY[dk][kind]||{}, nk=nkey(name), hits=[];
-  if(!a||a.pg) { const x=T['g|'+nk]; if(x) hits.push(x); }
-  if(!a||a.pm) { const x=T['m|'+nk]; if(x) hits.push(x); }
-  if(!hits.length) return '';
-  const tip=hits.map(x=>`${x.plat}: ROAS ${nf2.format(x.roas)}x · ${x.vendas} venda(s) · ${brl(x.fat)} de faturamento com ${brl(x.invt)} investidos`).join(' | ');
-  return `<span class="trophy" title="Debriefing ${esc(DB.titulo)} · ${esc(tip)}">🏆</span>`;
+const SICKLE='<svg class="sickle" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M20.5 3.2c-4.6-.9-9.6 1-11.9 5.2-1.6 2.9-1.4 6.3.3 8.9l1.5-1.5c-1.1-2-1.2-4.5 0-6.6 1.8-3.3 5.8-4.9 9.5-4.1-2.6.3-5 1.8-6.3 4.2-.9 1.6-1.1 3.4-.7 5.1l1.6-1.6c-.1-1 .1-2.1.6-3 1.3-2.4 4-3.5 6.5-3l-.1-3.6z" fill="currentColor"/><path d="M3.2 20.8l6.9-6.9 1.4 1.4-6.9 6.9a1 1 0 0 1-1.4-1.4z" fill="#8b5a2b"/></svg>';
+let BADGE=null;
+function debriefFor(){ const dk=FK==='ter'?'ter':'seg'; return (window.DEBRIEFS||[]).find(x=>x.key===dk)||null; }
+function topBadge(kind,name,a){
+  const DB=debriefFor(); if(!DB) return null;
+  if(!BADGE) BADGE={};
+  if(!BADGE[DB.key]){ const T={c:{},a:{}}; [['c','camps'],['a','ads']].forEach(([k,src])=>(DB[src]||[]).forEach(x=>{ T[k][(x.plat==='Meta'?'m':'g')+'|'+nkey(x.full)]=x; })); BADGE[DB.key]=T; }
+  const T=BADGE[DB.key][kind]||{}, nk=nkey(name), hits=[];
+  if(!a||a.pg){ const x=T['g|'+nk]; if(x) hits.push(x); }
+  if(!a||a.pm){ const x=T['m|'+nk]; if(x) hits.push(x); }
+  const top=hits.filter(x=>x.roas>TROPHY_MIN), cut=hits.filter(x=>x.invt>=(DB.cutMin||800)&&(x.roas||0)<CUT_ROAS);
+  const line=x=>`${x.plat}: ROAS ${nf2.format(x.roas||0)}x · ${x.vendas} venda(s) · ${brl(x.fat)} de faturamento com ${brl(x.invt)} investidos`;
+  if(top.length) return {t:'top',s:2,html:`<span class="top-b" title="TOP no debriefing ${esc(DB.titulo)} (ROAS acima de 1,2x) · ${esc(top.map(line).join(' | '))}">🏆</span>`};
+  if(cut.length) return {t:'cut',s:0,html:`<span class="top-b cut" title="Foice: muito gasto e pouco retorno no debriefing ${esc(DB.titulo)} (${brl0(DB.cutMin||800)}+ investidos e ROAS abaixo de 0,8x). Não insistir. · ${esc(cut.map(line).join(' | '))}">${SICKLE}</span>`};
+  return null;
+}
+/* filtro da coluna TOP por tabela: all | top | cut */
+STATE.topF=STATE.topF||{};
+function renderTopF(id){
+  const el=document.getElementById('tf-'+id); if(!el) return;
+  if(!debriefFor()){ el.innerHTML=''; return; }
+  const cur=STATE.topF[id]||'all';
+  el.innerHTML=[['all','Todos'],['top','🏆 Só TOP'],['cut',SICKLE+' Só foice']].map(o=>`<button class="chip${cur===o[0]?' active':''}" data-v="${o[0]}">${o[1]}</button>`).join('');
+  el.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',ev=>{ ev.stopPropagation(); STATE.topF[id]=b.dataset.v; renderFunil(); }));
 }
 function hierTable(id,dim,key,nameFn,label,selSet){
   const rows=active(dim), map=aggBy(rows,key);
@@ -610,13 +624,15 @@ function hierTable(id,dim,key,nameFn,label,selSet){
   const G=goalFor(STATE.from||DMIN,STATE.to||DMAX), totSp=ents.reduce((x,e)=>x+e.d.gasto,0);
   ents.forEach(e=>{ const gl=(e.a.spG?G.g:0)+(e.a.spM?G.m:0); e.d.meta=gl?(e.a.spG+e.a.spM)/gl:null; e.d.share=totSp?e.d.gasto/totSp:null; });
   const plat=a=>a.pg&&a.pm?'<span class="pb g">G</span><span class="pb m">M</span>':(a.pm?'<span class="pb m">Meta</span>':'<span class="pb g">Google</span>');
-  const cols=[{key:'dim',label,type:'dim',big:true,w:dim==='A'?380:460},{key:'plat',label:'Plat.',type:'html',w:72},
-    {key:'sig',label:'Sinal',type:'html',w:124,tip:'CPL ≤ 0,8× a mediana da tabela = Acelerar · ≥ 1,35× = Revisar · senão Manter (mínimo 3 leads).'}].concat(METRIC_COLS);
-  const tr=ents.map(e=>{ const s=signal(e.a,e.d,med);
-    return {k:e.k, trophy:dim==='C'?trophyOf('c',nameFn(e.k),e.a):dim==='D'?trophyOf('a',nameFn(e.k),e.a):'', sort:{plat:e.a.pm?'m':'g', sig:String(s.o)}, cells:Object.assign({dim:nameFn(e.k), plat:plat(e.a), sig:`<span class="sig ${s.c}">${s.t}</span>`}, metricCells(e.d))}; });
+  const hasTop=(dim==='C'||dim==='D')&&!!debriefFor();
+  const cols=(hasTop?[{key:'top',label:'TOP',type:'html',w:62,tip:'🏆 = ROAS acima de 1,2x no último debriefing · foice = muito gasto e pouco retorno (não insistir). Clique para ordenar; use os botões acima da tabela para filtrar.'}]:[]).concat([{key:'dim',label,type:'dim',big:true,w:dim==='A'?380:460},{key:'plat',label:'Plat.',type:'html',w:72},
+    {key:'sig',label:'Sinal',type:'html',w:124,tip:'CPL ≤ 0,8× a mediana da tabela = Acelerar · ≥ 1,35× = Revisar · senão Manter (mínimo 3 leads).'}]).concat(METRIC_COLS);
+  let tr=ents.map(e=>{ const s=signal(e.a,e.d,med), tb=hasTop?topBadge(dim==='C'?'c':'a',nameFn(e.k),e.a):null;
+    return {k:e.k, tb:tb?tb.t:'', sort:{plat:e.a.pm?'m':'g', sig:String(s.o), top:tb?tb.s:1}, cells:Object.assign({top:tb?tb.html:'', dim:nameFn(e.k), plat:plat(e.a), sig:`<span class="sig ${s.c}">${s.t}</span>`}, metricCells(e.d))}; });
+  if(hasTop){ renderTopF(id); const tf=STATE.topF[id]||'all'; if(tf!=='all') tr=tr.filter(r=>r.tb===tf); }
   if(!STATE.sort[id]) tr.sort((x,y)=>(y.cells.gasto||0)-(x.cells.gasto||0));
   const t=totals(rows), td=derive(t); td.share=totSp?1:null; const glT=(STATE.plat!=='m'?G.g:0)+(STATE.plat!=='g'?G.m:0); td.meta=glT?(t.spG+t.spM)/glT:null;
-  renderTable({id,cols,rows:tr,total:Object.assign({dim:null,plat:'',sig:''},metricCells(td)),selSet,
+  renderTable({id,cols,rows:tr,total:Object.assign({top:'',dim:'Total Geral',plat:'',sig:''},metricCells(td)),selSet,
     onSelect:(k,e)=>selDim(dim,k,e&&(e.ctrlKey||e.metaKey))});
 }
 
