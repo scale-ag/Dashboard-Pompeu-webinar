@@ -90,7 +90,7 @@ function goalFor(from,to){
 
 /* ---------------- STATE ---------------- */
 const STATE={
-  page:'funil', from:null, to:null, preset:'semana', tax:true, plat:'all',
+  page:'funil', from:null, to:null, preset:'semana', tax:true, plat:'all', temp:'all',
   selDays:new Set(), selC:new Set(), selA:new Set(), selAd:new Set(),
   sort:{}, colw:JSON.parse(localStorage.getItem('pf_colw')||'{}'),
 };
@@ -100,7 +100,10 @@ function dateActive(d){
   return (!STATE.from||d>=STATE.from)&&(!STATE.to||d<=STATE.to);
 }
 const inRange=(d,a,b)=>d&&d>=a&&d<=b;
-const platOk=r=>STATE.plat==='all'||r.p===STATE.plat;
+/* temperatura pelo nome da campanha (igual à L23): QUENTE -> quente, FRIO -> frio; sem nenhum dos dois só aparece em "Todos" */
+const TEMP_C={};
+const tempOf=ci=>{ if(TEMP_C[ci]==null){ const n=norm(nameC(ci)).toUpperCase(); TEMP_C[ci]=/QUENTE/.test(n)?'q':/FRIO/.test(n)?'f':'x'; } return TEMP_C[ci]; };
+const platOk=r=>(STATE.plat==='all'||r.p===STATE.plat)&&(STATE.temp==='all'||tempOf(r.c)===STATE.temp);
 /* ex = dimensão que NÃO filtra (a própria tabela continua mostrando todas as opções) */
 function scope(ex, rows){
   let f=(rows||GRAIN).filter(platOk);
@@ -465,6 +468,7 @@ function renderFilterBar(){
   if(isFunnelPage(STATE.page)){
     add('Campanha',STATE.selC,nameC,'C'); add('Conjunto',STATE.selA,nameS,'A'); add('Anúncio',STATE.selAd,nameA,'D');
     if(STATE.selDays.size) chips.push(`<span class="fchip"><em>Dias</em>${[...STATE.selDays].sort().map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')}<button data-fk="T" title="Remover">✕</button></span>`);
+    if(STATE.temp!=='all') chips.push(`<span class="fchip"><em>Temperatura</em>${STATE.temp==='q'?'Quente':'Frio'}<button data-fk="Q" title="Remover">✕</button></span>`);
     if(STATE.plat!=='all') chips.push(`<span class="fchip"><em>Plataforma</em>${STATE.plat==='g'?'Google':'Meta'}<button data-fk="P" title="Remover">✕</button></span>`);
   }
   el.hidden=!chips.length;
@@ -472,7 +476,7 @@ function renderFilterBar(){
   el.querySelectorAll('button[data-fk]').forEach(b=>b.addEventListener('click',()=>{
     const k=b.dataset.fk, v=decodeURIComponent(b.dataset.fv||'');
     if(k==='C') STATE.selC.delete(v); else if(k==='A') STATE.selA.delete(v); else if(k==='D') STATE.selAd.delete(v);
-    else if(k==='T') { STATE.selDays.clear(); syncDateInputs(); } else if(k==='P') { STATE.plat='all'; renderPlatSw(); }
+    else if(k==='T') { STATE.selDays.clear(); syncDateInputs(); } else if(k==='P') { STATE.plat='all'; renderPlatSw(); } else if(k==='Q') { STATE.temp='all'; renderTempSw(); }
     renderAll();
   }));
 }
@@ -643,6 +647,11 @@ function renderPlatSw(){
   el.innerHTML=[['all','Todos'],['g','Google'],['m','Meta']].map(p=>`<button class="chip ${STATE.plat===p[0]?'active':''}" data-p="${p[0]}">${p[1]}</button>`).join('');
   el.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{ STATE.plat=c.dataset.p; renderPlatSw(); renderAll(); }));
 }
+function renderTempSw(){
+  const el=document.getElementById('tempSw'); if(!el) return;
+  el.innerHTML=[['all','Todos'],['q','🔥 Quente'],['f','❄️ Frio']].map(p=>`<button class="chip ${STATE.temp===p[0]?'active':''}" data-t="${p[0]}">${p[1]}</button>`).join('');
+  el.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{ STATE.temp=c.dataset.t; renderTempSw(); renderAll(); }));
+}
 
 /* ---------------- navegação ---------------- */
 const PAGES={funil:'Funil Terça',segunda:'Funil Segunda',segunda2:'Funil Segunda · S2',metas:'Metas & Plano',grupos:'Entrada nos Grupos',pages:'Visão das Páginas'};
@@ -708,7 +717,7 @@ document.getElementById('periodPop').addEventListener('click',e=>e.stopPropagati
 document.addEventListener('click',()=>{ if(ppIsOpen()) ppClose(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&ppIsOpen()) ppClose(); });
 document.getElementById('clearBtn').addEventListener('click',()=>{ STATE.selC.clear(); STATE.selA.clear(); STATE.selAd.clear(); STATE.selDays.clear();
-  STATE.plat='all'; renderPlatSw(); applyPreset('semana'); renderAll(); });
+  STATE.plat='all'; STATE.temp='all'; renderPlatSw(); renderTempSw(); applyPreset('semana'); renderAll(); });
 document.getElementById('refreshBtn').addEventListener('click',function(){ this.classList.add('loading'); location.replace(location.pathname+'?t='+Date.now()+location.hash); });
 document.getElementById('weekSel').addEventListener('change',e=>{ if(e.target.value) pickWeek(e.target.value); });
 window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(PAGES[h]&&h!==STATE.page) setPage(h); });
@@ -747,7 +756,7 @@ window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(PA
 const upd=document.getElementById('updated'); if(upd) upd.innerHTML='Última atualização:<br>'+esc(D.generatedAtBR||'-')+' (BRT)';
 const bf=document.getElementById('buildFoot'); if(bf) bf.innerHTML='atualizado '+esc(D.generatedAtBR||'-')+'<br>dados de '+brdate(DMIN)+' a '+brdate(DMAX);
 const rb=document.getElementById('refreshBtn'); if(rb) rb.title='Última atualização: '+(D.generatedAtBR||'-')+' (BRT)';
-renderPlatSw();
+renderPlatSw(); renderTempSw();
 applyPreset('semana');
 const h0=location.hash.slice(1);
 const LEGACY={otim:'funil',lotes:'funil',roas:'funil',v2:'funil',leads:'funil',consol:'funil',acomp:'funil',perfil:'funil',resp:'funil',cap30:'funil'};
