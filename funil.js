@@ -649,7 +649,7 @@ function renderPlatSw(){
 }
 function renderTempSw(){
   const el=document.getElementById('tempSw'); if(!el) return;
-  el.innerHTML=[['all','Todos'],['q','🔥 Quente'],['f','❄️ Frio']].map(p=>`<button class="chip ${STATE.temp===p[0]?'active':''}" data-t="${p[0]}">${p[1]}</button>`).join('');
+  el.innerHTML=[['all','Quente + Frio'],['q','🔥 Quente'],['f','❄️ Frio']].map(p=>`<button class="chip ${STATE.temp===p[0]?'active':''}" data-t="${p[0]}">${p[1]}</button>`).join('');
   el.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{ STATE.temp=c.dataset.t; renderTempSw(); renderAll(); }));
 }
 
