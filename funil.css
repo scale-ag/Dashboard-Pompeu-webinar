@@ -160,3 +160,4 @@ body.pg-pompeu .temp-sw{display:none}
 @media (max-width:1000px){ .db-kr,.db-top{grid-template-columns:repeat(2,1fr)} .db-cols,.db-win{grid-template-columns:1fr} }
 body.pg-debrief #periodPicker, body.pg-debrief #clearBtn{display:none}
 .db-few{color:#e09400; font-size:11px}
+.trophy{margin-right:5px; cursor:help}

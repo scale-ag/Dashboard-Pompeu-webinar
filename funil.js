@@ -176,7 +176,7 @@ function renderTable(cfg){
       else if(c.heat&&ext[c.key]) bg=`background:${heat(v,ext[c.key][0],ext[c.key][1],c.heat)}`;
       const t=c.type==='dim'?` title="${esc(v)}"`:'';
       const star=c.heat==='cpl'&&ok(v)&&v>0&&v<CPL_EXC?'<span class="cpl-star" title="CPL abaixo de R$ 5">★</span>':'';
-      return `<td class="${c.type==='dim'?'dim':''}${c.type==='html'?' tg':''}" style="${bg}"${t}>${star}${fmtCell(c.type,v)}</td>`; }).join('');
+      return `<td class="${c.type==='dim'?'dim':''}${c.type==='html'?' tg':''}" style="${bg}"${t}>${star}${c.type==='dim'&&r.trophy?r.trophy:''}${fmtCell(c.type,v)}</td>`; }).join('');
     return `<tr class="${sel?'sel':''}" data-k="${encodeURIComponent(r.k)}">${tds}</tr>`;
   }).join(''):`<tr><td class="dim" colspan="${cfg.cols.length}" style="color:var(--muted)">Sem dados no período/filtro.</td></tr>`)+'</tbody>';
   let tfoot='';
@@ -587,6 +587,16 @@ function renderFunil(){
   cplDimChart('chAdset',active('A'),'s',nameS);
   cplDimChart('chAd',active('D'),'a',nameA);
 }
+/* 🏆 troféu (23/12): campanhas e criativos com ROAS > 1,2x no último debriefing (debrief-data.js), só no Funil Terça */
+const TROPHY_MIN=1.2;
+const nkey=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+let TROPHY=null;
+function trophyOf(kind,name){
+  if(FK!=='ter'||!window.DEBRIEF) return '';
+  if(!TROPHY){ TROPHY={c:{},a:{}}; [['c','camps'],['a','ads']].forEach(([k,src])=>(window.DEBRIEF[src]||[]).forEach(x=>{ if(x.roas>TROPHY_MIN) TROPHY[k][nkey(x.full)]=x; })); }
+  const x=(TROPHY[kind]||{})[nkey(name)]; if(!x) return '';
+  return `<span class="trophy" title="Debriefing ${esc(window.DEBRIEF.titulo)}: ROAS ${nf2.format(x.roas)}x · ${x.vendas} venda(s) · ${brl(x.fat)} de faturamento com ${brl(x.invt)} investidos">🏆</span>`;
+}
 function hierTable(id,dim,key,nameFn,label,selSet){
   const rows=active(dim), map=aggBy(rows,key);
   const ents=Object.entries(map).filter(([,a])=>a.spG+a.spM>0||a.ld>0).map(([k,a])=>({k,a,d:derive(a)}));
@@ -597,7 +607,7 @@ function hierTable(id,dim,key,nameFn,label,selSet){
   const cols=[{key:'dim',label,type:'dim',big:true,w:dim==='A'?380:460},{key:'plat',label:'Plat.',type:'html',w:72},
     {key:'sig',label:'Sinal',type:'html',w:124,tip:'CPL ≤ 0,8× a mediana da tabela = Acelerar · ≥ 1,35× = Revisar · senão Manter (mínimo 3 leads).'}].concat(METRIC_COLS);
   const tr=ents.map(e=>{ const s=signal(e.a,e.d,med);
-    return {k:e.k, sort:{plat:e.a.pm?'m':'g', sig:String(s.o)}, cells:Object.assign({dim:nameFn(e.k), plat:plat(e.a), sig:`<span class="sig ${s.c}">${s.t}</span>`}, metricCells(e.d))}; });
+    return {k:e.k, trophy:dim==='C'?trophyOf('c',nameFn(e.k)):dim==='D'?trophyOf('a',nameFn(e.k)):'', sort:{plat:e.a.pm?'m':'g', sig:String(s.o)}, cells:Object.assign({dim:nameFn(e.k), plat:plat(e.a), sig:`<span class="sig ${s.c}">${s.t}</span>`}, metricCells(e.d))}; });
   if(!STATE.sort[id]) tr.sort((x,y)=>(y.cells.gasto||0)-(x.cells.gasto||0));
   const t=totals(rows), td=derive(t); td.share=totSp?1:null; const glT=(STATE.plat!=='m'?G.g:0)+(STATE.plat!=='g'?G.m:0); td.meta=glT?(t.spG+t.spM)/glT:null;
   renderTable({id,cols,rows:tr,total:Object.assign({dim:null,plat:'',sig:''},metricCells(td)),selSet,
