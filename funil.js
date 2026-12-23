@@ -604,8 +604,8 @@ function topBadge(kind,name,a){
   if(!a||a.pm){ const x=T['m|'+nk]; if(x) hits.push(x); }
   const top=hits.filter(x=>x.roas>TROPHY_MIN), cut=hits.filter(x=>x.invt>=(DB.cutMin||800)&&(x.roas||0)<CUT_ROAS);
   const line=x=>`${x.plat}: ROAS ${nf2.format(x.roas||0)}x · ${x.vendas} venda(s) · ${brl(x.fat)} de faturamento com ${brl(x.invt)} investidos`;
-  if(top.length) return {t:'top',s:2,html:`<span class="top-b" title="TOP no debriefing ${esc(DB.titulo)} (ROAS acima de 1,2x) · ${esc(top.map(line).join(' | '))}">🏆</span>`};
-  if(cut.length) return {t:'cut',s:0,html:`<span class="top-b cut" title="Foice: muito gasto e pouco retorno no debriefing ${esc(DB.titulo)} (${brl0(DB.cutMin||800)}+ investidos e ROAS abaixo de 0,8x). Não insistir. · ${esc(cut.map(line).join(' | '))}">${SICKLE}</span>`};
+  if(top.length) return {t:'top',s:2,html:`<span class="top-b" title="TOP no debriefing ${esc(DB.titulo)} (ROAS acima de 1,2x) · ${esc(top.map(line).join(' | '))}">🏆<small>${nf2.format(Math.max(...top.map(x=>x.roas||0)))}x</small></span>`};
+  if(cut.length) return {t:'cut',s:0,html:`<span class="top-b cut" title="Foice: muito gasto e pouco retorno no debriefing ${esc(DB.titulo)} (${brl0(DB.cutMin||800)}+ investidos e ROAS abaixo de 0,8x). Não insistir. · ${esc(cut.map(line).join(' | '))}">${SICKLE}<small>${nf2.format(Math.min(...cut.map(x=>x.roas||0)))}x</small></span>`};
   return null;
 }
 /* filtro da coluna TOP por tabela: all | top | cut */
