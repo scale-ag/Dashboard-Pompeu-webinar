@@ -9,11 +9,12 @@ const brl=v=>!ok(v)?'-':'R$ '+nf2.format(v), brl0=v=>!ok(v)?'-':'R$ '+nf0.format
 const int=v=>!ok(v)?'-':nf0.format(v), pct=v=>!ok(v)?'-':nf2.format(v*100)+'%';
 const rx=v=>!ok(v)?'-':nf2.format(v)+'x';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const MIN_INV=300;   /* abaixo disso o ROAS é sorte de 1 venda: fica fora do ranking */
+let MIN_INV=300;   /* abaixo disso o ROAS é sorte de 1 venda: fica fora do ranking (por debriefing: minInv) */
+let CUR=0;
 
 function rcls(r){ return !ok(r)?'':r>=1.5?'r-top':r>=1?'r-ok':r>=0.7?'r-mid':'r-bad'; }
 function rbadge(r){ return `<span class="db-roas ${rcls(r)}">${rx(r)}</span>`; }
-function shortCamp(n){ return String(n||'').replace(/^WBN-DIARIO_2026_E0-ONG_ALL_P4-FRIO_YT_/,'').replace(/_40_ANOS_?/,' · ').replace(/_/g,' '); }
+function shortCamp(n){ return String(n||'').replace(/^WBN-DIARIO_2026_E0-ONG_ALL_P4-FRIO_YT_/,'').replace(/^WBN-DIARIO \| E2-CAP \| P2-FRIO \| LEAD \| ABO \| [0-9-]+ \| /,'').replace(/_40_ANOS_?/,' · ').replace(/_/g,' '); }
 
 function rankTable(list,kind,n){
   const rows=list.slice(0,n).map((x,i)=>`<tr>
@@ -23,8 +24,8 @@ function rankTable(list,kind,n){
   return `<div class="db-tw"><table class="db-t"><thead><tr><th></th><th class="db-n">${kind==='c'?'Campanha':'Criativo'}</th><th>Invest.</th><th>Leads</th><th>CPL</th><th>Vendas</th><th>Lead→venda</th><th>Faturamento</th><th>ROAS</th></tr></thead><tbody>${rows||'<tr><td colspan="9">Sem dados</td></tr>'}</tbody></table></div>`;
 }
 
-function channel(plat,color){
-  const DB=window.DEBRIEF, T=DB.tot[plat]||{};
+function channel(DB,plat,color){
+  const T=DB.tot[plat]||{};
   const byRoas=(a,b)=>(b.roas||0)-(a.roas||0)||(b.fat||0)-(a.fat||0);
   const camps=DB.camps.filter(x=>x.plat===plat&&x.invt>=MIN_INV).sort(byRoas);
   const ads=DB.ads.filter(x=>x.plat===plat&&x.invt>=MIN_INV).sort(byRoas);
@@ -45,7 +46,8 @@ function channel(plat,color){
   </section>`;
 }
 
-const INSIGHTS=`
+const INSIGHTS={};
+INSIGHTS.ter=`
 <div class="db-ins">
   <div class="db-ic db-key"><b>O ponto principal:</b> lead barato não é lead que compra. O Meta trouxe leads a <b>R$ 4,27</b>, mas só <b>0,6%</b> compraram (ROAS 0,63x). O Google custou <b>R$ 7,59</b> por lead, mas <b>2,0%</b> compraram (ROAS 1,07x). Cada lead do Google vale cerca de 3x um lead do Meta. Para escalar barato, o caminho é baixar o CPL <b>dos criativos que já vendem</b>, e não colocar verba em criativo de CPL baixo que não vende.</div>
   <div class="db-cols">
@@ -70,10 +72,35 @@ const INSIGHTS=`
   </ul></div>
 </div>`;
 
+INSIGHTS.seg=`
+<div class="db-ins">
+  <div class="db-ic db-key"><b>O ponto principal:</b> no funil de segunda o <b>Meta pagou e o Google não</b>, o contrário da terça. O Meta fez <b>1,96x</b> (7 vendas, CPL R$ 5,79, 2,3% dos leads compraram) e o Google fez <b>0,75x</b> (3 vendas, CPL R$ 8,59). O pago todo fechou em <b>1,36x</b>. A amostra é pequena (R$ 3,5 mil e 10 vendas), então cada troféu aqui vem de 1 a 3 vendas: escale aos poucos e confira no próximo debriefing.</div>
+  <div class="db-cols">
+    <div class="db-ic"><h5><span class="dot" style="background:var(--meta,#a855f7)"></span>Meta: o que fazer</h5><ol>
+      <li><b>Escalar a campanha CA07 TESTE DE CRIATIVOS (AD055 a AD060).</b> É a única do Meta e fez 1,96x. Ela tem margem para receber boa parte da meta de R$ 8 mil da S2.</li>
+      <li><b>Concentrar nos criativos que venderam:</b> o AD 056 (por isso brasil não vai pra frente sem tarja, 2,75x, CPL R$ 4,71), o AD 055 (com tarja, 2,55x, CPL R$ 4,98) e o AD 058 (brasileiro não vai pra frente 1 sem tarja, 2,77x).</li>
+      <li><b>Pausar os que gastaram e não venderam:</b> AD 057, AD 060 e as versões "3" (AD 061, AD 062 e AD 063), que tiveram CPL de R$ 8 a R$ 24.</li>
+      <li><b>Testar os campeões do Meta na terça</b> (AD 709 e AD 710, "brasileiro não vai pra frente 2"). No funil de segunda, as versões "2" (AD 059, AD 060 e AD 063) ainda não venderam, mas rodaram com pouca verba.</li>
+    </ol></div>
+    <div class="db-ic"><h5><span class="dot" style="background:var(--goog,#4285f4)"></span>Google: o que fazer</h5><ol>
+      <li><b>Cortar a 16-12 SEGUNDA_LP_29.</b> Gastou R$ 456 para 9 leads (CPL R$ 50) e nenhuma venda.</li>
+      <li><b>Manter a 17-12 LP_29_V5 e a LP_29_V2_AD056</b> (6,44x e 2,85x, 1 venda cada), com verba pequena até repetirem.</li>
+      <li><b>Colocar o AD 393 (h1 imposto de renda terça 20h) no Google de segunda.</b> É o criativo que mais vende no Google da terça (1,66x, 102 vendas) e não roda aqui. Adaptado para "segunda 20h", é o teste com mais chance de virar o Google.</li>
+      <li>Os criativos da terça adaptados para segunda (AD 068 a AD 071, "wbnseg") rodaram com R$ 40 a R$ 60 cada. É pouco para julgar.</li>
+    </ol></div>
+  </div>
+  <div class="db-ic"><h5>Como escalar sem perder o CPL</h5><ul>
+    <li>O roteiro "por isso brasil não vai pra frente" foi o que vendeu no funil de segunda (AD 055 e AD 056). Na terça, a mesma versão (AD 705 e AD 706) foi mal com muita verba. Suba aos poucos, 20 a 30% por dia, e acompanhe o CPL e as vendas pra não repetir a terça.</li>
+    <li>Com a meta de R$ 8 mil da S2, faz sentido deixar mais verba no Meta enquanto o Google não provar ROAS.</li>
+    <li>Olhe o custo por venda (CPA), não só o CPL: R$ 252 no Meta contra R$ 579 no Google.</li>
+  </ul></div>
+</div>`;
+
 function render(el){
-  const DB=window.DEBRIEF; if(!DB){ el.innerHTML='<div class="banner">Sem dados de debriefing.</div>'; return; }
-  const G=DB.geral, T=DB.tot.Todos||{};
-  el.innerHTML=`<div class="db">
+  const ALL=window.DEBRIEFS||(window.DEBRIEF?[window.DEBRIEF]:[]); if(!ALL.length){ el.innerHTML='<div class="banner">Sem dados de debriefing.</div>'; return; }
+  const DB=ALL[CUR]||ALL[0], T=DB.tot.Todos||{}; MIN_INV=DB.minInv||300;
+  const tabs=ALL.length>1?`<div class="quick-range db-tabs"><span class="qr-l">Webinar:</span>${ALL.map((x,i)=>`<button class="chip${i===CUR?' active':''}" data-i="${i}">${esc(x.tab)}</button>`).join('')}</div>`:'';
+  el.innerHTML=tabs+`<div class="db">
     <div class="db-hd"><div><h2>Debriefing · ${esc(DB.titulo)}</h2>
       <p>${esc(DB.captacao)}<br>${esc(DB.vendas)}</p></div></div>
     <div class="db-kr db-top">
@@ -84,11 +111,12 @@ function render(el){
     </div>
     <p class="db-leg"><b>ROAS</b> = faturamento líquido ÷ investimento. <span class="db-roas r-top">≥ 1,5x</span> ótimo · <span class="db-roas r-ok">1 a 1,5x</span> pagou · <span class="db-roas r-mid">0,7 a 1x</span> quase · <span class="db-roas r-bad">&lt; 0,7x</span> prejuízo</p>
     <h2 class="sec-title">Insights para escalar com CPL barato</h2>
-    ${INSIGHTS}
+    ${INSIGHTS[DB.key]||''}
     <h2 class="sec-title">Ranking por canal</h2>
-    <div class="db-chs">${channel('Google','var(--goog,#4285f4)')}${channel('Meta','var(--meta,#a855f7)')}</div>
+    <div class="db-chs">${DB.key==='seg'?channel(DB,'Meta','var(--meta,#a855f7)')+channel(DB,'Google','var(--goog,#4285f4)'):channel(DB,'Google','var(--goog,#4285f4)')+channel(DB,'Meta','var(--meta,#a855f7)')}</div>
     <p class="db-src">Fonte: ${esc(DB.fonte)}. Snapshot: só atualiza quando chegar um debriefing novo.</p>
   </div>`;
+  el.querySelectorAll('.db-tabs [data-i]').forEach(b=>b.addEventListener('click',()=>{ CUR=+b.dataset.i; render(el); window.scrollTo(0,0); }));
 }
 window.DEBRIEF_RENDER=render;
 })();
