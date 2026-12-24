@@ -68,6 +68,8 @@ window.METAS_SEGUNDA = [
   // S1: funil começou qua 16/12 · meta R$ 3 mil até a aula de seg 21/12 (R$ 250/dia Google + R$ 250/dia Meta c/ imposto)
   { key: 'g1', label: 'Segunda S1', from: '2026-12-15', to: '2026-12-21', de: 'ter 15/12 (início qua 16/12)', ate: 'seg 21/12 (até a aula)', goal: 3000,
     plan: [[0, 0], [250, 250], [250, 250], [250, 250], [250, 250], [250, 250], [250, 250]], planNote: 'meta R$ 3 mil · R$ 500/dia' },
-  // S2 (tag SEG-2 virou seg 21/12): meta R$ 8 mil até a aula de seg 28/12, SEM plano por dia (só o total da semana)
-  { key: 'g2', label: 'Segunda S2', from: '2026-12-22', to: '2026-12-28', de: 'ter 22/12', ate: 'seg 28/12 (até a aula)', goal: 8000, planNote: 'meta R$ 8 mil na semana · sem plano por dia' }
+  // S2 (tag SEG-2 virou seg 21/12): meta R$ 10 mil até a aula de seg 28/12 (19h30), plano por dia do cliente 24/12 (ter 22/12 = gasto real; sex 25/12 feriado).
+  //   O funil.js e a aba Metas & Plano replanejam sozinhos de hoje em diante (total por plataforma fixo).
+  { key: 'g2', label: 'Segunda S2', from: '2026-12-22', to: '2026-12-28', de: 'ter 22/12', ate: 'seg 28/12 (até a aula)', goal: 10000,
+    plan: [[219, 1377], [470, 580], [525, 645], [575, 705], [685, 835], [785, 965], [734, 900]], planNote: 'meta R$ 10 mil · plano do cliente 24/12 (sex 25/12 feriado)' }
 ];
