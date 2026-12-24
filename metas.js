@@ -54,9 +54,12 @@ window.METAS_TERCA = [
     // S11 (qua 16/12 → ter 22/12): meta R$100k (Google 85k + Meta 15k c/ imposto), plano do cliente 16/12.
     { key: 's11', label: 'Webinar S11', from: '2026-12-16', to: '2026-12-22', de: 'qua 16/12', ate: 'ter 22/12 (até a aula)', goal: 100000,
       plan: [[9350, 1650], [10200, 1800], [11050, 1950], [12750, 2250], [14450, 2550], [18700, 3300], [8500, 1500]], planNote: 'meta R$ 100 mil · plano do cliente 16/12' },
-    // S12 (qua 23/12 → ter 29/12, aula 29/12 19h30; cliente chama de "semanal 13"): meta R$110k (Google 93,5k + Meta 16,5k c/ imposto), plano do cliente 23/12. Sex 25/12 = feriado.
-    { key: 's12', label: 'Webinar S12', from: '2026-12-23', to: '2026-12-29', de: 'qua 23/12', ate: 'ter 29/12 (até a aula)', goal: 110000,
-      plan: [[9350, 1650], [10285, 1815], [4675, 825], [16830, 2970], [18700, 3300], [20570, 3630], [13090, 2310]], planNote: 'meta R$ 110 mil · plano do cliente 23/12 (sex 25/12 feriado)' }
+    // S12 (qua 23/12 → ter 29/12, aula 29/12 19h30; cliente chama de "semanal 13"). 23/12: meta R$110k.
+    //   24/12 11h: cliente reajustou p/ R$100k = R$ 26.337 já investidos (qua 23/12 + manhã de 24/12) + R$ 73.663 a investir
+    //   (Google 62.614 + Meta 11.049 c/ imposto). Qua 23/12 = gasto real (G 18.945 / M 1.659); qui 24/12 = manhã real
+    //   (~G 4.602 / M 1.130, rateado pelo gasto do dado) + resto do dia (G 3.400 / M 600). Sex 25/12 = feriado.
+    { key: 's12', label: 'Webinar S12', from: '2026-12-23', to: '2026-12-29', de: 'qua 23/12', ate: 'ter 29/12 (até a aula)', goal: 100000,
+      plan: [[18945, 1659], [8002, 1730], [3400, 600], [13600, 2400], [15045, 2655], [16575, 2925], [10594, 1869]], planNote: 'meta R$ 100 mil · plano reajustado pelo cliente 24/12 (sex 25/12 feriado)' }
   ];
 
 /* =====================================================================
