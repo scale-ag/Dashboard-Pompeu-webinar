@@ -721,12 +721,12 @@ function renderTempSw(){
 }
 
 /* ---------------- navegação ---------------- */
-const PAGES={funil:'Funil Terça',segunda:'Funil Segunda',segunda2:'Funil Segunda · S2',metas:'Metas & Plano',grupos:'Entrada nos Grupos',debrief:'Debriefing',pages:'Visão das Páginas'};
+const PAGES={funil:'Funil Terça',segunda:'Funil Segunda',segunda2:'Funil Segunda · S2',metas:'Metas & Plano',grupos:'Entrada nos Grupos',debrief:'Debriefing',kpi:'Central de KPIs',pages:'Visão das Páginas'};
 const isFunnelPage=p=>p==='funil'||p==='segunda'||p==='segunda2';
 const PAGE_FK={funil:'ter',segunda:'seg',segunda2:'s2'};
 function setPage(p,noRender){
   if(!PAGES[p]) p='funil';
-  const prevFK=FK, nk=PAGE_FK[p]||(FK==='s2'?'s2':FK==='seg'?'seg':'ter');
+  const prevFK=FK, nk=p==='kpi'?(window.KPI_FK||'ter'):(PAGE_FK[p]||(FK==='s2'?'s2':FK==='seg'?'seg':'ter'));
   STATE.page=p;
   if(p==='metas'&&window.POMPEU_APP&&window.POMPEU_APP.metasFunnel) window.POMPEU_APP.metasFunnel(FK==='s2'?'seg':FK);   /* Metas abre no funil que estava sendo visto */
   if(nk!==prevFK){ useFunnel(nk); STATE.selC.clear(); STATE.selA.clear(); STATE.selAd.clear(); STATE.selDays.clear(); applyPreset(FUNNELS[nk].def||'semana'); }
@@ -734,7 +734,10 @@ function setPage(p,noRender){
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===p));
   renderSegTabs(p);
   document.getElementById('page-funil').classList.toggle('active',isFunnelPage(p));
-  document.getElementById('page-pompeu').classList.toggle('active',!isFunnelPage(p)&&p!=='debrief');
+  document.getElementById('page-pompeu').classList.toggle('active',!isFunnelPage(p)&&p!=='debrief'&&p!=='kpi');
+  const pk=document.getElementById('page-kpi'); if(pk) pk.classList.toggle('active',p==='kpi');
+  document.body.classList.toggle('pg-kpi',p==='kpi');
+  if(p!=='kpi'&&window.KPI_STOP) window.KPI_STOP();
   const pd=document.getElementById('page-debrief'); if(pd) pd.classList.toggle('active',p==='debrief');
   document.getElementById('ptitle').textContent=PAGES[p];
   document.body.classList.toggle('pg-pompeu',!isFunnelPage(p));
@@ -764,6 +767,7 @@ function renderQuick(){
 function renderAll(){
   renderFilterBar(); renderWeekSel(); renderQuick();
   if(isFunnelPage(STATE.page)){ renderFunil(); return; }
+  if(STATE.page==='kpi'){ if(window.KPI_RENDER) window.KPI_RENDER(document.getElementById('kpiRoot')); return; }
   if(STATE.page==='debrief'){ const el=document.getElementById('debriefRoot'); if(el&&window.DEBRIEF_RENDER&&!el.dataset.done){ window.DEBRIEF_RENDER(el); el.dataset.done='1'; } return; }
   if(window.POMPEU_APP){
     try{ window.POMPEU_APP.show(STATE.page,STATE.from,STATE.to); }
@@ -821,6 +825,14 @@ window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(PA
   window.addEventListener('scroll',sync,{passive:true}); window.addEventListener('resize',sync);
   setInterval(sync,800);
 })();
+
+/* ---------------- API p/ a Central de KPIs (kpi.js) ---------------- */
+window.FUNIL_API={
+  get FK(){return FK;}, get GRAIN(){return GRAIN;}, get TODAY(){return TODAY;}, get DMIN(){return DMIN;}, get METAS(){return METAS;},
+  D, FUNNELS, newB, add, derive, totals, aggBy, mf, planOf, weekOf, weekStart, addDays, ndays, brdate, nameC, nameS, nameA, topBadge, debriefFor, nkey,
+  setFunnel(k){ window.KPI_FK=k; if(FK!==k){ useFunnel(k); } },
+  fmt:{brl,brl0,pct,pct1,intf,nf2,esc}
+};
 
 /* ---------------- boot ---------------- */
 const upd=document.getElementById('updated'); if(upd) upd.innerHTML='Última atualização:<br>'+esc(D.generatedAtBR||'-')+' (BRT)';
