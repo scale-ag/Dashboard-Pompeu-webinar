@@ -80,6 +80,15 @@ body.pg-kpi #periodPicker, body.pg-kpi #clearBtn, body.pg-kpi #weekSel, body.pg-
 @media (max-width:1280px){ .kgrid{grid-template-columns:1fr 1fr} .kglobe-w{grid-column:1/-1; order:-1} .kbest{grid-template-columns:1fr} }
 @media (max-width:760px){ .kgrid{grid-template-columns:1fr} .kbig{font-size:32px} .kglobe{min-height:360px} }
 
-.kpi .k-low{color:#5ab8ff}
+/* CPL abaixo de R$ 6: dourado com brilho animado e estrela atrás do número grande */
+.kpi .k-low{color:#ffd25a; animation:kGoldGlow 2.4s ease-in-out infinite}
+@keyframes kGoldGlow{0%,100%{text-shadow:0 0 6px rgba(255,200,60,.45)} 50%{text-shadow:0 0 14px rgba(255,210,90,.95),0 0 28px rgba(255,170,40,.55)}}
+.kpi .kbig.k-low{position:relative; isolation:isolate; display:inline-block; padding-right:14px; color:#ffd25a; animation:kGoldBig 2.6s ease-in-out infinite}
+@keyframes kGoldBig{0%,100%{color:#f5c23c; text-shadow:0 0 8px rgba(255,190,50,.5)} 50%{color:#ffe9a0; text-shadow:0 0 18px rgba(255,215,100,1),0 0 40px rgba(255,170,40,.6)}}
+.kpi .kbig.k-low small{color:var(--k-mu); animation:none; text-shadow:none}
+.kpi .kbig.k-low::before{content:'★'; position:absolute; z-index:-1; left:50%; top:50%; font-size:110px; line-height:1; color:rgba(255,200,60,.16); text-shadow:0 0 24px rgba(255,190,50,.45);
+  transform:translate(-50%,-62%); animation:kStar 3.2s ease-in-out infinite; pointer-events:none}
+@keyframes kStar{0%,100%{transform:translate(-50%,-62%) scale(.92) rotate(-8deg); opacity:.75} 50%{transform:translate(-50%,-62%) scale(1.08) rotate(8deg); opacity:1}}
+@media (prefers-reduced-motion:reduce){ .kpi .k-low,.kpi .kbig.k-low,.kpi .kbig.k-low::before{animation:none} }
 .km-b u{position:absolute; z-index:1; top:-3px; bottom:-3px; background:rgba(255,255,255,.12); border-left:2px solid #ffd25a; border-right:2px solid #ffd25a}
-.km-b i.k-low{background:#5ab8ff}
+.km-b i.k-low{background:linear-gradient(90deg,#c98a12,#ffd25a); box-shadow:0 0 8px rgba(255,200,60,.7)}

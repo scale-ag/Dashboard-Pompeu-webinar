@@ -130,7 +130,7 @@ function cardMetaCPL(){
       <span class="km-v ${c}">${F.brl(v)}</span><span class="km-x ${c}">${gapTxt(v,false)}</span></div>`; };
   return panel('','Meta de CPL',FAIXA(),`
     <div class="kbig ${cplCls(s.cpl)}">${g==null?'-':g===0?'Na faixa':(g>0?'+':'−')+F.brl(Math.abs(g))}<small>${g==null?esc(cur.l):(g===0?'CPL '+F.brl(s.cpl):g>0?'acima de '+F.brl(CPL_MAX):'abaixo de '+F.brl(CPL_MIN))+' · '+esc(cur.l)}</small></div>
-    <div class="ksub">faixa da meta (área clara da barra) = ${FAIXA()}, onde estão os CPLs dos leads que compram · verde dentro, azul abaixo, vermelho acima</div>
+    <div class="ksub">faixa da meta (área clara da barra) = ${FAIXA()}, onde estão os CPLs dos leads que compram · verde dentro, dourado abaixo de ${F.brl(CPL_MIN)}, vermelho acima</div>
     <div class="kms">${['hoje','ontem','3d','sem'].map(line).join('')}</div>`);
 }
 function cardMetaInv(){
