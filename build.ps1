@@ -353,6 +353,27 @@ function GNode($grain, $d, $p, $ci, $si, $ai) {
 # ========================================================================
 #  Build one funnel
 # ========================================================================
+# ---- GEO (28/12, Central de KPIs): local do lead pelo WhatsApp -> UF (DDD) no Brasil, ou país pelo DDI.
+#   Agregado por dia|plat|campanha|anuncio|local, so a partir de $GEO_FROM (payload menor). Vai p/ $GEO_BY_KEY[funil].
+$GEO_FROM = '2026-11-15'
+$GEO_BY_KEY = @{}
+$DDD_UF = @{}
+foreach ($pair in @('11-19:SP','21,22,24:RJ','27,28:ES','31-35,37,38:MG','41-46:PR','47-49:SC','51,53,54,55:RS','61:DF','62,64:GO','63:TO','65,66:MT','67:MS','68:AC','69:RO','71,73,74,75,77:BA','79:SE','81,87:PE','82:AL','83:PB','84:RN','85,88:CE','86,89:PI','91,93,94:PA','92,97:AM','95:RR','96:AP','98,99:MA')) {
+  $uf = $pair.Split(':')[1]
+  foreach ($part in $pair.Split(':')[0].Split(',')) { if ($part.IndexOf('-') -ge 0) { $a = [int]$part.Split('-')[0]; $b = [int]$part.Split('-')[1]; for ($x = $a; $x -le $b; $x++) { $DDD_UF["$x"] = $uf } } else { $DDD_UF[$part] = $uf } }
+}
+$DDI_CC = [ordered]@{ '351' = 'PT'; '353' = 'IE'; '595' = 'PY'; '598' = 'UY'; '591' = 'BO'; '244' = 'AO'; '258' = 'MZ'; '1' = 'US'; '44' = 'GB'; '34' = 'ES'; '49' = 'DE'; '33' = 'FR'; '39' = 'IT'; '41' = 'CH'; '31' = 'NL'; '32' = 'BE'; '81' = 'JP'; '61' = 'AU'; '54' = 'AR'; '56' = 'CL'; '57' = 'CO'; '51' = 'PE'; '52' = 'MX'; '47' = 'NO'; '46' = 'SE'; '45' = 'DK'; '971' = 'AE'; '972' = 'IL' }
+function GeoOf($raw) {
+  $s = ([string]$raw).Trim(); $dg = $s -replace '\D', ''
+  if ($dg.Length -lt 10) { return '' }
+  $intl = $s.StartsWith('+') -or $s.StartsWith('00')
+  if ($s.StartsWith('00')) { $dg = $dg.Substring(2) }
+  if ($dg.StartsWith('55') -and ($dg.Length -eq 12 -or $dg.Length -eq 13)) { $u = $DDD_UF[$dg.Substring(2, 2)]; if ($u) { return $u } else { return '' } }
+  if (-not $intl -and ($dg.Length -eq 10 -or $dg.Length -eq 11)) { $u = $DDD_UF[$dg.Substring(0, 2)]; if ($u) { return $u } else { return '' } }
+  foreach ($k in $DDI_CC.Keys) { if ($dg.StartsWith($k)) { return '@' + $DDI_CC[$k] } }
+  return '@XX'
+}
+
 function Build-Funnel($key, $tagPfx, $gMeta, $gGoog, $gLeads, $gPesq, $metaId = $QID, $leadsId = $LID, $tagMode = 'num', $metaAdBeforeSet = $false, $decodeUtm = $false, $metaOnly = $false, $buildNameIdx = $false, $abcScore = $false, $campMust = '', $campMustNot = '', $leadSetColM = 7, $leadSetColG = 7, $survFrom = '', $leadCampMust = '', $leadCampMustNot = '', $googUnifyCamp = '', $dedupEmail = $false, $gLeads2 = '', $dateFrom = '', $googUnifyExcept = '', $metaId2 = '', $gMeta2 = 0, $campAny = '', $campAnyFrom = '', $extraLeadRows = $null, $googId = '') {
   # $dedupEmail: remove leads com email REPETIDO (mantem so o 1o de cada email no funil) -> conta lead real,
   #   nao infla CPL/conversao de pagina. Vale Google+Meta juntos (dedup e por funil).
@@ -493,6 +514,7 @@ function Build-Funnel($key, $tagPfx, $gMeta, $gGoog, $gLeads, $gPesq, $metaId = 
   $rows = if ($null -ne $fLead2) { @(Read-Rows $fLead) + @(Read-Rows $fLead2) } else { Read-Rows $fLead }   # live = v8 + v9 (dedup por email trata sobreposicao)
   if ($null -ne $extraLeadRows) { $rows = @($rows) + @($extraLeadRows) }   # perp: leads de OUTRA planilha (1nTJY, formato diferente) ja convertidos p/ o layout v
   $emIndex = @{}   # emailKey -> ArrayList of leadObj (this funnel)
+  $geo = @{}   # 28/12: "d|p|c|a|local" -> leads
   $seenEm = New-Object 'System.Collections.Generic.HashSet[string]'   # dedup por email ($dedupEmail): guarda o 1o de cada email
   $dupEm = 0
   $invTierDay = @{}   # tier de capacidade de investimento (tag termina em -297/-469/-797) -> contagem por dia (pedido Enrico)
@@ -554,6 +576,7 @@ function Build-Funnel($key, $tagPfx, $gMeta, $gGoog, $gLeads, $gPesq, $metaId = 
     switch ($tier) { '297' { $ivd.t297++ } '469' { $ivd.t469++ } '797' { $ivd.t797++ } default { $ivd.tNone++ } }
     $edLeads[$tag] = $edLeads[$tag] + 1
     $ek2 = "$tag|$d"; $edDay[$ek2] = $edDay[$ek2] + 1
+    if ($d -ge $GEO_FROM) { $gl = GeoOf $r[2]; if ($gl -ne '') { $gq = "$d|$p|$ci|$ai|$gl"; $geo[$gq] = [int]$geo[$gq] + 1 } }
     $ek = $em.Trim().ToLowerInvariant()
     $pk = $r[2] -replace '\D', ''
     if ($pk.Length -ge 12 -and $pk.StartsWith('55')) { $pk = $pk.Substring(2) }
@@ -566,6 +589,7 @@ function Build-Funnel($key, $tagPfx, $gMeta, $gGoog, $gLeads, $gPesq, $metaId = 
     if ($buildNameIdx) { $nk = NKey $r[0]; if ($nk -ne '') { $na = $nmIndex[$nk]; if ($null -eq $na) { $na = New-Object System.Collections.ArrayList; $nmIndex[$nk] = $na }; [void]$na.Add($lead) } }
     if ($phk -ne '') { $pa = $phIndex[$phk]; if ($null -eq $pa) { $pa = New-Object System.Collections.ArrayList; $phIndex[$phk] = $pa }; [void]$pa.Add($lead) }
   }
+  $GEO_BY_KEY[$key] = $geo; Write-Host "   [geo] $key : $($geo.Count) celulas"
   Write-Host ("   [{0:n1}s] leads(tagged) $key = $totalLeads$(if($dedupEmail){" (dedup email: -$dupEm duplicados removidos)"})" -f $T.Elapsed.TotalSeconds)
 
   # ---- PESQUISA : score each, match to a lead, attribute to its grain node
@@ -997,6 +1021,12 @@ foreach ($dm in $DIMS) {
 }
 
 # ---- assemble funnel payload (strip dist/prof from funnel object) -------
+function GeoRows($k) {
+  $g = $GEO_BY_KEY[$k]; $out = New-Object System.Collections.ArrayList
+  if ($null -eq $g) { return $out }
+  foreach ($kk in $g.Keys) { [void]$out.Add("$kk|$($g[$kk])") }   # string "d|p|c|a|local|leads" (evita array aninhado no ConvertTo-Json do PS 5.1)
+  return $out
+}
 function FunnelPayload($f) {
   return @{
     key = $f.key; leadMin = $f.leadMin; leadMax = $f.leadMax
@@ -1184,6 +1214,8 @@ $payload = @{
   seg2          = $(if ($null -ne $seg2) { FunnelPayload $seg2 } else { $null })
   seg2s2        = $(if ($null -ne $seg2s2) { FunnelPayload $seg2s2 } else { $null })
   seg2s2From    = $SEG2_S2_FROM
+  geoFrom       = $GEO_FROM
+  geo           = @{ live = @(GeoRows 'live'); seg2 = @(GeoRows 'seg2'); seg2s2 = @(GeoRows 'seg2s2') }
   seg2s2Ratio   = $SEG2_S2_RATIO
   orgLeads      = $orgLeads
   grupos        = $grupos
