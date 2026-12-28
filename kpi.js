@@ -4,7 +4,8 @@
 (function(){
 'use strict';
 const A=()=>window.FUNIL_API;
-const CPL_META=6;
+/* meta de CPL = faixa (28/12: os leads que compram vêm nessa faixa de CPL) */
+const CPL_MIN=6, CPL_MAX=7.5, CPL_SCALE=15;
 const ok=v=>v!=null&&isFinite(v);
 let F=null;   /* formatadores (vêm do funil.js) */
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -84,7 +85,14 @@ function geoDebrief(){
 }
 
 /* ---------- quadros ---------- */
-function cplCls(v){ return !ok(v)?'':v<=CPL_META?'k-good':'k-bad'; }
+function cplCls(v){ return !ok(v)?'':v>CPL_MAX?'k-bad':v<CPL_MIN?'k-low':'k-good'; }
+/* distância até a faixa: <0 abaixo, 0 dentro, >0 acima */
+function cplGap(v){ return !ok(v)?null:v>CPL_MAX?v-CPL_MAX:v<CPL_MIN?v-CPL_MIN:0; }
+const FAIXA=()=>F.brl(CPL_MIN)+' a '+F.brl(CPL_MAX);
+function gapTxt(v,long){ const g=cplGap(v); if(g==null) return long?'sem leads no período':'-';
+  if(g===0) return long?`<b class="k-good">dentro da faixa</b> de ${FAIXA()} · ${F.brl(CPL_MAX-v)} de folga até ${F.brl(CPL_MAX)}`:'✓ na faixa';
+  if(g>0) return long?`<b class="k-bad">${F.brl(g)} acima</b> do teto de ${F.brl(CPL_MAX)} (${F.pct1(g/CPL_MAX)} a mais)`:'▲ '+F.brl(g)+' acima';
+  return long?`<b class="k-low">${F.brl(-g)} abaixo</b> da faixa de ${FAIXA()}`:'▼ '+F.brl(-g)+' abaixo'; }
 function paceTxt(r){ return !ok(r)?['','—']:r>1.1?['k-bad','acima do ritmo']:r>=0.9?['k-good','no ritmo']:['k-warn','abaixo do ritmo']; }
 function invState(pk){
   const P=periods()[pk], s=sumP(P.f,P.t), g=goalOf(P.f,P.t), T=A().TODAY;
@@ -96,11 +104,11 @@ function invState(pk){
 function panel(cls,title,badge,body){ return `<section class="kq ${cls||''}"><i class="kq-bar"></i><i class="kq-hatch"></i><div class="kq-t">${title}${badge?` <span class="kq-badge">${badge}</span>`:''}</div>${body}</section>`; }
 
 function cardCPL(){
-  const P=periods(), cur=P[S.per], s=sumP(cur.f,cur.t), d=ok(s.cpl)?s.cpl-CPL_META:null;
+  const P=periods(), cur=P[S.per], s=sumP(cur.f,cur.t);
   const rows=['hoje','ontem','3d','sem'].filter(k=>k!==S.per).map(k=>{ const x=sumP(P[k].f,P[k].t); return `<div class="kr"><span>${P[k].l}</span><b class="${cplCls(x.cpl)}">${F.brl(x.cpl)}</b></div>`; }).join('');
-  return panel('','CPL','meta '+F.brl(CPL_META),`
+  return panel('','CPL','meta '+FAIXA(),`
     <div class="kbig ${cplCls(s.cpl)}">${F.brl(s.cpl)}<small>${esc(cur.l)}</small></div>
-    <div class="ksub">${ok(d)?(d<=0?`<b class="k-good">${F.brl(-d)} abaixo</b> da meta de ${F.brl(CPL_META)}`:`<b class="k-bad">${F.brl(d)} acima</b> da meta de ${F.brl(CPL_META)} (${F.pct1(d/CPL_META)} a mais)`):'sem leads no período'} · ${F.intf(s.ld)} leads</div>
+    <div class="ksub">${gapTxt(s.cpl,true)} · ${F.intf(s.ld)} leads</div>
     <div class="krows">${rows}</div>`);
 }
 function cardInv(){
@@ -115,13 +123,14 @@ function cardInv(){
     <div class="kbig">${F.brl(st.real)}<small>${esc(st.P.l)}</small></div>${bar}<div class="krows">${rows}</div>`);
 }
 function cardMetaCPL(){
-  const P=periods(), cur=P[S.per], s=sumP(cur.f,cur.t), r=ok(s.cpl)?s.cpl/CPL_META-1:null;
-  const line=k=>{ const x=sumP(P[k].f,P[k].t), v=x.cpl, dd=ok(v)?v-CPL_META:null, w=ok(v)?Math.min(100,v/(CPL_META*2)*100):0;
-    return `<div class="km ${k===S.per?'on':''}"><span class="km-l">${P[k].l}</span><span class="km-b"><i class="${cplCls(v)}" style="width:${w.toFixed(1)}%"></i><em style="left:50%"></em></span>
-      <span class="km-v ${cplCls(v)}">${F.brl(v)}</span><span class="km-x">${ok(dd)?(dd<=0?'✓ '+F.brl(-dd)+' abaixo':'▲ '+F.brl(dd)+' acima'):'-'}</span></div>`; };
-  return panel('','Meta de CPL','R$ 6,00',`
-    <div class="kbig ${cplCls(s.cpl)}">${ok(r)?(r<=0?'−':'+')+F.pct1(Math.abs(r)):'-'}<small>${ok(r)?(r<=0?'abaixo':'acima')+' da meta · '+esc(cur.l):esc(cur.l)}</small></div>
-    <div class="ksub">barra = CPL do período; a linha do meio é a meta de ${F.brl(CPL_META)}</div>
+  const P=periods(), cur=P[S.per], s=sumP(cur.f,cur.t), g=cplGap(s.cpl);
+  const bl=(CPL_MIN/CPL_SCALE*100).toFixed(1), bw=((CPL_MAX-CPL_MIN)/CPL_SCALE*100).toFixed(1);
+  const line=k=>{ const x=sumP(P[k].f,P[k].t), v=x.cpl, w=ok(v)?Math.min(100,v/CPL_SCALE*100):0, c=cplCls(v);
+    return `<div class="km ${k===S.per?'on':''}"><span class="km-l">${P[k].l}</span><span class="km-b"><u style="left:${bl}%;width:${bw}%"></u><i class="${c}" style="width:${w.toFixed(1)}%"></i></span>
+      <span class="km-v ${c}">${F.brl(v)}</span><span class="km-x ${c}">${gapTxt(v,false)}</span></div>`; };
+  return panel('','Meta de CPL',FAIXA(),`
+    <div class="kbig ${cplCls(s.cpl)}">${g==null?'-':g===0?'Na faixa':(g>0?'+':'−')+F.brl(Math.abs(g))}<small>${g==null?esc(cur.l):(g===0?'CPL '+F.brl(s.cpl):g>0?'acima de '+F.brl(CPL_MAX):'abaixo de '+F.brl(CPL_MIN))+' · '+esc(cur.l)}</small></div>
+    <div class="ksub">faixa da meta (área clara da barra) = ${FAIXA()}, onde estão os CPLs dos leads que compram · verde dentro, azul abaixo, vermelho acima</div>
     <div class="kms">${['hoje','ontem','3d','sem'].map(line).join('')}</div>`);
 }
 function cardMetaInv(){
