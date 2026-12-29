@@ -27,7 +27,7 @@ function locInfo(loc){ if(loc[0]==='@'){ const c=CC[loc.slice(1)]; return c?{nam
 
 /* ---------- estado ---------- */
 const S={per:'hoje', fk:'ter', open:null};
-const GEO_KEY={ter:'live',seg:'seg2',s2:'seg2s2'};
+const GEO_KEY={ter:'live',seg:'seg2',s2:'seg2s2',s3:'seg2s3'};
 
 function periods(){
   const a=A(), T=a.TODAY;
@@ -300,7 +300,7 @@ function render(root){
   const fkBtn=(k,l)=>`<button class="${S.fk===k?'on':''}" data-fk="${k}">${l}</button>`;
   root.innerHTML=`<div class="kpi">
     <div class="khead"><div><h2>Central de KPIs</h2><p>Hoje = ${a.brdate(a.TODAY)} · o período escolhido nos botões do globo vira o número grande dos quadros · não usa o filtro de datas do topo · custos seguem o toggle de imposto · clique num ponto do globo para ver o local · zoom: ⌘ Cmd + rolar o mouse, ou pinça com 2 dedos no iPad (duplo clique volta ao normal)</p></div>
-      <span class="kper kfk">${fkBtn('ter','Funil Terça')}${fkBtn('s2','Segunda S2')}${fkBtn('seg','Segunda geral')}</span></div>
+      <span class="kper kfk">${fkBtn('ter','Funil Terça')}${fkBtn('s3','Segunda S3')}${fkBtn('s2','Segunda S2')}${fkBtn('seg','Segunda geral')}</span></div>
     <div class="kgrid">
       <div class="kcol">${cardCPL()}${cardMetaCPL()}</div>
       <div class="kglobe-w"><div class="kglobe-h">Leads por local ${perBtns('kg')}</div>

@@ -62,6 +62,7 @@ $CAMP_SEG2         = 'SEGUNDA'         # 16/12: funil NOVO de SEGUNDA (webinar n
 $G_LEADS_SEG2      = 1064639048        # 16/12: leads do funil segunda = aba V10 (gid 1064639048) da planilha de leads
 $TAG_SEG2          = 'WBN-2026-SEMANAL-SEG-'   # ...tag WBN-2026-SEMANAL-SEG-1, -2... (NAO pega as antigas WBN-2026-SEMANAL-SEGUNDA-*)
 $TAG_SEG2_S2       = 'WBN-2026-SEMANAL-SEG-2'  # 22/12: aba Segunda S2 = so leads da tag nova, a partir do dia da virada
+$TAG_SEG2_S3       = 'WBN-2026-SEMANAL-SEG-3'  # 29/12: aba Segunda S3 (mesma regra); a S2 fecha no dia da virada da S3
 $CAMP_EXCL_LIVE    = "$CAMP_PERP;$CAMP_QUA;$CAMP_SEG2"   # funis que saem do live/terca
 $CAMP_LIVE_ANY      = 'WBNDIARIO'    # 22/10: QUALQUER campanha WBN-DIARIO entra no funil live...
 $CAMP_LIVE_ANY_FROM = '2026-10-01'   # ...mas so a partir desta data (antes disso WBN-DIARIO = funis velhos 2DIAS/CALC/URL-Investimentos)
@@ -933,28 +934,48 @@ try {
 # 22/12: Segunda S2 = SO os leads com a tag nova (WBN-2026-SEMANAL-SEG-2) e gasto/leads a partir do 1o dia
 #   em que a tag nova aparece (data da virada). Dedup de email so dentro da S2 (quem ja era da S1 e se
 #   inscreveu de novo conta na S2).
-$seg2s2 = $null; $SEG2_S2_FROM = ''; $SEG2_S2_RATIO = 1
-try {
-  $s2Rows = New-Object System.Collections.ArrayList; $tagDay = @{}
+# 29/12: generalizado p/ cada virada de tag (S2, S3...). Build-SegTag devolve o funil ANTES do Finalize,
+#   com o dia da virada (from) e a fracao de leads da tag nova nesse dia (ratio).
+function Build-SegTag($key, $tag) {
+  $o = @{ I = $null; from = ''; ratio = 1 }
+  $rows = New-Object System.Collections.ArrayList; $tagDay = @{}
   foreach ($x in $segRows) {
     $p = ([string]$x[9]).Split('/'); $dk = if ($p.Count -eq 3) { "$($p[2])-$($p[1])-$($p[0])" } else { '?' }
     $tg = ([string]$x[3]).Trim(); $tagDay["$dk $tg"] = [int]$tagDay["$dk $tg"] + 1
-    if ($tg.IndexOf($TAG_SEG2_S2) -ge 0) { [void]$s2Rows.Add($x); if ($dk -ne '?' -and ($SEG2_S2_FROM -eq '' -or $dk -lt $SEG2_S2_FROM)) { $SEG2_S2_FROM = $dk } }
+    if ($tg.IndexOf($tag) -ge 0) { [void]$rows.Add($x); if ($dk -ne '?' -and ($o.from -eq '' -or $dk -lt $o.from)) { $o.from = $dk } }
   }
-  foreach ($k in ($tagDay.Keys | Sort-Object | Select-Object -Last 12)) { Write-Host "   [seg2s2] $k = $($tagDay[$k])" }
-  Write-Host "   [seg2s2] $($s2Rows.Count) leads com $TAG_SEG2_S2 desde $SEG2_S2_FROM"
-  if ($s2Rows.Count -gt 0) {
-    $s2I = Build-Funnel 'seg2s2' $TAG_SEG2_S2 $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -dateFrom $SEG2_S2_FROM -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO -extraLeadRows $s2Rows
-    # dia da virada: a planilha de gasto e diaria (sem hora) -> o gasto desse dia e dividido entre S1 e S2
-    #   na proporcao dos leads do dia que ja vieram com a tag nova (ex 21/12: 13 de 77 = 17%).
-    $nAll = 0; $nNew = 0
-    foreach ($k in $tagDay.Keys) { if ($k.StartsWith("$SEG2_S2_FROM ")) { $nAll += $tagDay[$k]; if ($k.IndexOf($TAG_SEG2_S2) -ge 0) { $nNew += $tagDay[$k] } } }
-    $SEG2_S2_RATIO = if ($nAll -gt 0) { [Math]::Round($nNew / $nAll, 4) } else { 1 }
-    foreach ($n in @($s2I.grain.Values)) { if ($n.d -eq $SEG2_S2_FROM) { $n.sp *= $SEG2_S2_RATIO; $n.im *= $SEG2_S2_RATIO; $n.ck *= $SEG2_S2_RATIO; $n.lp *= $SEG2_S2_RATIO; $n.rc *= $SEG2_S2_RATIO; $n.px *= $SEG2_S2_RATIO } }
-    Write-Host "   [seg2s2] dia da virada $SEG2_S2_FROM : $nNew de $nAll leads com a tag nova -> gasto do dia x $SEG2_S2_RATIO"
-    $seg2s2 = Finalize-Funnel $s2I 0 $false
+  foreach ($k in ($tagDay.Keys | Sort-Object | Select-Object -Last 12)) { Write-Host "   [$key] $k = $($tagDay[$k])" }
+  Write-Host "   [$key] $($rows.Count) leads com $tag desde $($o.from)"
+  if ($rows.Count -eq 0) { return $o }
+  $o.I = Build-Funnel $key $tag $G_META_DIARIO $G_GOOG_DIARIO $G_LEADS_SEG2 $null $QID_DIARIO $LID 'contains' $true $true $false $false $false $CAMP_SEG2 "$CAMP_PERP;$CAMP_QUA" 5 7 '' -dedupEmail $true -dateFrom $o.from -metaId2 $QID_META_LIVE2 -gMeta2 $G_META_LIVE2 -googId $QID_GOOG_DIARIO -extraLeadRows $rows
+  # dia da virada: a planilha de gasto e diaria (sem hora) -> o gasto desse dia e dividido entre a semana velha e a nova
+  #   na proporcao dos leads do dia que ja vieram com a tag nova (ex 21/12: 13 de 77 = 17%).
+  $nAll = 0; $nNew = 0
+  foreach ($k in $tagDay.Keys) { if ($k.StartsWith("$($o.from) ")) { $nAll += $tagDay[$k]; if ($k.IndexOf($tag) -ge 0) { $nNew += $tagDay[$k] } } }
+  $o.ratio = if ($nAll -gt 0) { [Math]::Round($nNew / $nAll, 4) } else { 1 }
+  foreach ($n in @($o.I.grain.Values)) { if ($n.d -eq $o.from) { $n.sp *= $o.ratio; $n.im *= $o.ratio; $n.ck *= $o.ratio; $n.lp *= $o.ratio; $n.rc *= $o.ratio; $n.px *= $o.ratio } }
+  Write-Host "   [$key] dia da virada $($o.from) : $nNew de $nAll leads com a tag nova -> gasto do dia x $($o.ratio)"
+  return $o
+}
+$seg2s2 = $null; $SEG2_S2_FROM = ''; $SEG2_S2_RATIO = 1; $seg2s3 = $null; $SEG2_S3_FROM = ''; $SEG2_S3_RATIO = 1
+$s2o = $null; $s3o = $null
+try { $s2o = Build-SegTag 'seg2s2' $TAG_SEG2_S2; $SEG2_S2_FROM = $s2o.from; $SEG2_S2_RATIO = $s2o.ratio } catch { Write-Host "   [seg2s2] FALHOU: $_" }
+try { $s3o = Build-SegTag 'seg2s3' $TAG_SEG2_S3; $SEG2_S3_FROM = $s3o.from; $SEG2_S3_RATIO = $s3o.ratio } catch { Write-Host "   [seg2s3] FALHOU: $_" }
+try {
+  if ($null -ne $s2o -and $null -ne $s2o.I) {
+    # a S2 fecha na virada da S3: no dia da virada fica com (1 - ratio da S3) do gasto; depois disso, sem gasto
+    if ($SEG2_S3_FROM -ne '') {
+      $keep = [Math]::Round(1 - $SEG2_S3_RATIO, 4)
+      foreach ($n in @($s2o.I.grain.Values)) {
+        $m = if ($n.d -gt $SEG2_S3_FROM) { 0 } elseif ($n.d -eq $SEG2_S3_FROM) { $keep } else { 1 }
+        if ($m -ne 1) { $n.sp *= $m; $n.im *= $m; $n.ck *= $m; $n.lp *= $m; $n.rc *= $m; $n.px *= $m }
+      }
+      Write-Host "   [seg2s2] fecha em $SEG2_S3_FROM (gasto do dia x $keep, depois 0)"
+    }
+    $seg2s2 = Finalize-Funnel $s2o.I 0 $false
   }
-} catch { Write-Host "   [seg2s2] FALHOU: $_" }
+} catch { Write-Host "   [seg2s2] FALHOU no fechamento: $_" }
+try { if ($null -ne $s3o -and $null -ne $s3o.I) { $seg2s3 = Finalize-Funnel $s3o.I 0 $false } } catch { Write-Host "   [seg2s3] FALHOU: $_" }
 
 # ---- dimension metadata (labels + peso) ---------------------------------
 $DIMS = @(
@@ -1214,8 +1235,11 @@ $payload = @{
   seg2          = $(if ($null -ne $seg2) { FunnelPayload $seg2 } else { $null })
   seg2s2        = $(if ($null -ne $seg2s2) { FunnelPayload $seg2s2 } else { $null })
   seg2s2From    = $SEG2_S2_FROM
+  seg2s3        = $(if ($null -ne $seg2s3) { FunnelPayload $seg2s3 } else { $null })
+  seg2s3From    = $SEG2_S3_FROM
+  seg2s3Ratio   = $SEG2_S3_RATIO
   geoFrom       = $GEO_FROM
-  geo           = @{ live = @(GeoRows 'live'); seg2 = @(GeoRows 'seg2'); seg2s2 = @(GeoRows 'seg2s2') }
+  geo           = @{ live = @(GeoRows 'live'); seg2 = @(GeoRows 'seg2'); seg2s2 = @(GeoRows 'seg2s2'); seg2s3 = @(GeoRows 'seg2s3') }
   seg2s2Ratio   = $SEG2_S2_RATIO
   orgLeads      = $orgLeads
   grupos        = $grupos
