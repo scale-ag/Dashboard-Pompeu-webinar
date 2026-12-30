@@ -78,25 +78,26 @@ INSIGHTS.ter=`
 
 INSIGHTS.seg=`
 <div class="db-ins">
-  <div class="db-ic db-key"><b>O ponto principal:</b> no funil de segunda o <b>Meta pagou e o Google não</b>, o contrário da terça. O Meta fez <b>1,96x</b> (7 vendas, CPL R$ 5,79, 2,3% dos leads compraram) e o Google fez <b>0,75x</b> (3 vendas, CPL R$ 8,59). O pago todo fechou em <b>1,36x</b>. A amostra é pequena (R$ 3,5 mil e 10 vendas), então cada troféu aqui vem de 1 a 3 vendas: escale aos poucos e confira no próximo debriefing.</div>
+  <div class="db-ic db-key"><b>O ponto principal:</b> na S2 o pago fez <b>0,79x</b> (R$ 10,6 mil de faturamento com R$ 13,4 mil investidos, 26 vendas) e não se pagou. Desta vez o <b>Google pagou e o Meta não</b>, o contrário da S1. O Google fez <b>1,10x</b> (11 vendas, CPL R$ 6,40) e o Meta fez <b>0,66x</b> (15 vendas, CPL R$ 5,76). O Meta levou 70% da verba. O CPA foi de R$ 366 no Google e de R$ 627 no Meta. A amostra ainda é pequena, mas aponta para passar verba do Meta para o Google na S3.</div>
   <div class="db-cols">
-    <div class="db-ic"><h5><span class="dot" style="background:var(--meta,#a855f7)"></span>Meta: o que fazer</h5><ol>
-      <li><b>Escalar a campanha CA07 TESTE DE CRIATIVOS (AD055 a AD060).</b> É a única do Meta e fez 1,96x. Ela tem margem para receber boa parte da meta de R$ 8 mil da S2.</li>
-      <li><b>Concentrar nos criativos que venderam:</b> o AD 056 (por isso brasil não vai pra frente sem tarja, 2,75x, CPL R$ 4,71), o AD 055 (com tarja, 2,55x, CPL R$ 4,98) e o AD 058 (brasileiro não vai pra frente 1 sem tarja, 2,77x).</li>
-      <li><b>Pausar os que gastaram e não venderam:</b> AD 057, AD 060 e as versões "3" (AD 061, AD 062 e AD 063), que tiveram CPL de R$ 8 a R$ 24.</li>
-      <li><b>Testar os campeões do Meta na terça</b> (AD 709 e AD 710, "brasileiro não vai pra frente 2"). No funil de segunda, as versões "2" (AD 059, AD 060 e AD 063) ainda não venderam, mas rodaram com pouca verba.</li>
-    </ol></div>
     <div class="db-ic"><h5><span class="dot" style="background:var(--goog,#4285f4)"></span>Google: o que fazer</h5><ol>
-      <li><b>Cortar a 16-12 SEGUNDA_LP_29.</b> Gastou R$ 456 para 9 leads (CPL R$ 50) e nenhuma venda.</li>
-      <li><b>Manter a 17-12 LP_29_V5 e a LP_29_V2_AD056</b> (6,44x e 2,85x, 1 venda cada), com verba pequena até repetirem.</li>
-      <li><b>Colocar o AD 393 (h1 imposto de renda terça 20h) no Google de segunda.</b> É o criativo que mais vende no Google da terça (1,67x, 106 vendas) e não roda aqui. Adaptado para "segunda 20h", é o teste com mais chance de virar o Google.</li>
-      <li>Os criativos da terça adaptados para segunda (AD 068 a AD 071, "wbnseg") rodaram com R$ 40 a R$ 60 cada. É pouco para julgar.</li>
+      <li><b>Escalar a 17-12 SEGUNDA_LP_29_V2.</b> É a melhor campanha da segunda: 1,94x, 5 vendas com R$ 931 e CPL de R$ 5,57.</li>
+      <li><b>Manter a LP_29_V2_AD056</b> (1,07x, R$ 1,6 mil, 4 vendas). O AD 056 no Google fez 1,28x e 9 vendas, e é o criativo que sustenta o canal.</li>
+      <li><b>Cortar a LP_29_V5_AD058</b> (R$ 422, CPL de R$ 16 e nenhuma venda) e a <b>V5_MEW_ADS</b> com o AD 080 natal (R$ 336, nenhuma venda). Reduzir a LP_29_V5 (0,67x).</li>
+      <li><b>Testar o AD 393 (h1 imposto de renda) no Google de segunda.</b> Ele fez 1,43x e 125 vendas na terça e ainda não roda aqui. O tema "imposto de renda" também foi o único natal que vendeu no Meta (AD 082).</li>
+    </ol></div>
+    <div class="db-ic"><h5><span class="dot" style="background:var(--meta,#a855f7)"></span>Meta: o que fazer</h5><ol>
+      <li><b>Reduzir a BID CAP TOP ADS (AD058/056/055).</b> Foi a maior verba do Meta (R$ 5,2 mil) e fez 0,60x. A MC 1-1-3 fez 0,44x.</li>
+      <li><b>No Meta, o AD 055 (com tarja) foi melhor que o AD 056 (sem tarja).</b> O AD 055 fez 1,28x com R$ 1 mil. O AD 056 levou R$ 6,4 mil e fez 0,61x. Passe a verba do 056 para o 055 no Meta. No Google é o contrário: o 056 é que vende.</li>
+      <li><b>Tirar o AD 058 de tudo.</b> Gastou R$ 1 mil somando os dois canais e fez 1 venda.</li>
+      <li><b>Da série natal (AD 081 a AD 093), só o AD 082 "medo do imposto de renda" vendeu</b> (5,23x, 2 vendas com R$ 169). Dê mais verba a ele e pause os que gastaram sem vender (AD 084, 085, 086, 087, 088, 091, 092 e 093).</li>
     </ol></div>
   </div>
   <div class="db-ic"><h5>Como escalar sem perder o CPL</h5><ul>
-    <li>O roteiro "por isso brasil não vai pra frente" foi o que vendeu no funil de segunda (AD 055 e AD 056). Na terça, a mesma versão (AD 705 e AD 706) foi mal com muita verba. Suba aos poucos, 20 a 30% por dia, e acompanhe o CPL e as vendas pra não repetir a terça.</li>
-    <li>Com a meta de R$ 8 mil da S2, faz sentido deixar mais verba no Meta enquanto o Google não provar ROAS.</li>
-    <li>Olhe o custo por venda (CPA), não só o CPL: R$ 252 no Meta contra R$ 579 no Google.</li>
+    <li>Na S3, inverta o peso: hoje o Meta tem 70% da verba e o Google 30%. Suba o Google aos poucos (20 a 30% por dia) enquanto ele mantém ROAS acima de 1x.</li>
+    <li>O "por isso brasil não vai pra frente" (AD 055 e AD 056) segue sendo o roteiro com volume nos dois funis, mas na segunda ficou abaixo de 1x (~0,82x somado). Ele precisa de um hook novo.</li>
+    <li>O tema "imposto de renda" vende na terça (AD 393 e AD 729) e na segunda (AD 082). É a aposta mais segura para os criativos novos.</li>
+    <li>Com 26 vendas, cada troféu vem de 1 a 5 vendas. Confirme no próximo debriefing antes de concentrar a verba.</li>
   </ul></div>
 </div>`;
 
