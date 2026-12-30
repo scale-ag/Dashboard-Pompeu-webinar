@@ -59,7 +59,11 @@ window.METAS_TERCA = [
     //   (Google 62.614 + Meta 11.049 c/ imposto). Qua 23/12 = gasto real (G 18.945 / M 1.659); qui 24/12 = manhã real
     //   (~G 4.602 / M 1.130, rateado pelo gasto do dado) + resto do dia (G 3.400 / M 600). Sex 25/12 = feriado.
     { key: 's12', label: 'Webinar S12', from: '2026-12-23', to: '2026-12-29', de: 'qua 23/12', ate: 'ter 29/12 (até a aula)', goal: 100000,
-      plan: [[18945, 1659], [8002, 1730], [3400, 600], [13600, 2400], [15045, 2655], [16575, 2925], [10594, 1869]], planNote: 'meta R$ 100 mil · plano reajustado pelo cliente 24/12 (sex 25/12 feriado)' }
+      plan: [[18945, 1659], [8002, 1730], [3400, 600], [13600, 2400], [15045, 2655], [16575, 2925], [10594, 1869]], planNote: 'meta R$ 100 mil · plano reajustado pelo cliente 24/12 (sex 25/12 feriado)' },
+    // S13 (qua 30/12 → ter 05/01, tag virou 30/12; cliente deve chamar de "semanal 14"): meta R$100k. Pace diário do cliente ainda não veio
+    //   -> sem plano por dia (a dash mostra quanto precisa por dia até o fim). Quando o pace chegar: colocar plan + planNote.
+    { key: 's13', label: 'Webinar S13', from: '2026-12-30', to: '2027-01-05', de: 'qua 30/12', ate: 'ter 05/01 (até a aula)', goal: 100000,
+      planNote: 'meta R$ 100 mil · pace diário do cliente ainda não enviado' }
   ];
 
 /* =====================================================================
