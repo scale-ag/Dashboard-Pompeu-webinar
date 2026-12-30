@@ -93,3 +93,4 @@ body.pg-kpi #periodPicker, body.pg-kpi #clearBtn, body.pg-kpi #weekSel, body.pg-
 @media (prefers-reduced-motion:reduce){ .kpi .k-low,.kpi .kbig.k-low{animation:none} }
 .km-b u{position:absolute; z-index:1; top:-3px; bottom:-3px; background:rgba(255,255,255,.12); border-left:2px solid #ffd25a; border-right:2px solid #ffd25a}
 .km-b i.k-low{background:linear-gradient(90deg,#c98a12,#ffd25a); box-shadow:0 0 8px rgba(255,200,60,.7)}
+.kt td.kt-top .top-b small .tr-up{color:var(--k-good)} .kt td.kt-top .top-b small .tr-dn{color:var(--k-bad)} .kt td.kt-top .top-b.mid small{color:var(--k-mu)}

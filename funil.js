@@ -590,25 +590,45 @@ function renderFunil(){
   cplDimChart('chAdset',active('A'),'s',nameS);
   cplDimChart('chAd',active('D'),'a',nameA);
 }
-/* Coluna TOP (23/12), a partir do último debriefing de cada funil (debrief-data.js):
-   🏆 = ROAS > 1,2x · foice = muito gasto e pouco retorno (investido >= cutMin do debriefing e ROAS < 0,8x).
-   Terça usa o debriefing 'ter'; Funil Segunda e Segunda S2 usam o 'seg'. Casa por plataforma + nome. */
-const TROPHY_MIN=1.2, CUT_ROAS=0.8;
+/* Coluna TOP (23/12; 30/12 usa o HISTÓRICO de debriefings de cada funil, debrief-data.js):
+   ROAS acumulado = soma do faturamento ÷ soma do investimento de todas as semanas em que o criativo/campanha rodou.
+   🏆 = ROAS acumulado > 1,2x · foice = investido acumulado >= cutMin e ROAS acumulado < 0,8x.
+   Embaixo do ícone: ROAS acumulado + seta da última semana × a anterior (▲ subiu, ▼ caiu). Tooltip = semana a semana.
+   Terça usa os debriefings fk 'ter'; Funil Segunda/S2/S3 usam os fk 'seg'. Casa por plataforma + nome normalizado. */
+const TROPHY_MIN=1.2, CUT_ROAS=0.8, TREND_D=0.2;
 const nkey=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const SICKLE='<svg class="sickle" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M20.5 3.2c-4.6-.9-9.6 1-11.9 5.2-1.6 2.9-1.4 6.3.3 8.9l1.5-1.5c-1.1-2-1.2-4.5 0-6.6 1.8-3.3 5.8-4.9 9.5-4.1-2.6.3-5 1.8-6.3 4.2-.9 1.6-1.1 3.4-.7 5.1l1.6-1.6c-.1-1 .1-2.1.6-3 1.3-2.4 4-3.5 6.5-3l-.1-3.6z" fill="currentColor"/><path d="M3.2 20.8l6.9-6.9 1.4 1.4-6.9 6.9a1 1 0 0 1-1.4-1.4z" fill="#8b5a2b"/></svg>';
 let BADGE=null;
-function debriefFor(){ const dk=FK==='ter'?'ter':'seg'; return (window.DEBRIEFS||[]).find(x=>x.key===dk)||null; }
+const dfk=k=>(k||FK)==='ter'?'ter':'seg';
+function debriefsFor(k){ const f=dfk(k); return (window.DEBRIEFS||[]).filter(x=>(x.fk||x.key)===f).sort((a,b)=>(b.date||'').localeCompare(a.date||'')); }
+function debriefFor(k){ return debriefsFor(k)[0]||null; }
+/* histórico de um criativo/campanha: semanas (mais nova primeiro), acumulado e tendência */
+function debHist(kind,name,a,k){
+  const L=debriefsFor(k); if(!L.length) return null;
+  const f=dfk(k); if(!BADGE) BADGE={};
+  if(!BADGE[f]) BADGE[f]=L.map(DB=>{ const T={c:{},a:{}}; [['c','camps'],['a','ads']].forEach(([kk,src])=>(DB[src]||[]).forEach(x=>{ const key=(x.plat==='Meta'?'m':'g')+'|'+nkey(x.full); const o=T[kk][key]||(T[kk][key]={invt:0,fat:0,vendas:0,leads:0,plats:[]}); o.invt+=x.invt||0; o.fat+=x.fat||0; o.vendas+=x.vendas||0; o.leads+=x.leads||0; o.plats.push(x.plat); })); return {DB,T}; });
+  const nk=nkey(name), weeks=[];
+  BADGE[f].forEach(({DB,T})=>{ const o={invt:0,fat:0,vendas:0,leads:0,plats:[]}; let hit=false;
+    [['g',!a||a.pg],['m',!a||a.pm]].forEach(([p,on])=>{ if(!on) return; const x=T[kind]&&T[kind][p+'|'+nk]; if(x){ hit=true; o.invt+=x.invt; o.fat+=x.fat; o.vendas+=x.vendas; o.leads+=x.leads; o.plats.push(...x.plats); } });
+    if(hit) weeks.push(Object.assign(o,{DB,roas:o.invt?o.fat/o.invt:null})); });
+  if(!weeks.length) return null;
+  const acc=weeks.reduce((s,w)=>({invt:s.invt+w.invt,fat:s.fat+w.fat,vendas:s.vendas+w.vendas}),{invt:0,fat:0,vendas:0}); acc.roas=acc.invt?acc.fat/acc.invt:null;
+  const W=weeks.filter(w=>w.invt>=(w.DB.minInv||300)*0.5&&w.roas!=null);   /* semana com verba suficiente p/ comparar */
+  let trend=0; if(W.length>=2&&W[0].DB===weeks[0].DB){ const dlt=W[0].roas-W[1].roas; trend=dlt>=TREND_D?1:dlt<=-TREND_D?-1:0; }
+  const rs=W.map(w=>w.roas), osc=rs.length>=2&&Math.max(...rs)>=TROPHY_MIN&&Math.min(...rs)<CUT_ROAS;
+  return {weeks,acc,trend,osc,last:weeks[0],n:weeks.length};
+}
 function topBadge(kind,name,a){
   const DB=debriefFor(); if(!DB) return null;
-  if(!BADGE) BADGE={};
-  if(!BADGE[DB.key]){ const T={c:{},a:{}}; [['c','camps'],['a','ads']].forEach(([k,src])=>(DB[src]||[]).forEach(x=>{ T[k][(x.plat==='Meta'?'m':'g')+'|'+nkey(x.full)]=x; })); BADGE[DB.key]=T; }
-  const T=BADGE[DB.key][kind]||{}, nk=nkey(name), hits=[];
-  if(!a||a.pg){ const x=T['g|'+nk]; if(x) hits.push(x); }
-  if(!a||a.pm){ const x=T['m|'+nk]; if(x) hits.push(x); }
-  const top=hits.filter(x=>x.roas>TROPHY_MIN), cut=hits.filter(x=>x.invt>=(DB.cutMin||800)&&(x.roas||0)<CUT_ROAS);
-  const line=x=>`${x.plat}: ROAS ${nf2.format(x.roas||0)}x · ${x.vendas} venda(s) · ${brl(x.fat)} de faturamento com ${brl(x.invt)} investidos`;
-  if(top.length) return {t:'top',s:2,html:`<span class="top-b" title="TOP no debriefing ${esc(DB.titulo)} (ROAS acima de 1,2x) · ${esc(top.map(line).join(' | '))}">🏆<small>${nf2.format(Math.max(...top.map(x=>x.roas||0)))}x</small></span>`};
-  if(cut.length) return {t:'cut',s:0,html:`<span class="top-b cut" title="Foice: muito gasto e pouco retorno no debriefing ${esc(DB.titulo)} (${brl0(DB.cutMin||800)}+ investidos e ROAS abaixo de 0,8x). Não insistir. · ${esc(cut.map(line).join(' | '))}">${SICKLE}<small>${nf2.format(Math.min(...cut.map(x=>x.roas||0)))}x</small></span>`};
+  const H=debHist(kind,name,a); if(!H) return null;
+  const r=H.acc.roas||0, cutMin=DB.cutMin||800;
+  const arrow=H.trend>0?'<b class="tr-up">▲</b>':H.trend<0?'<b class="tr-dn">▼</b>':'';
+  const wk=H.weeks.map(w=>`${w.DB.tab}: ${w.roas!=null?nf2.format(w.roas)+'x':'sem gasto'} · ${w.vendas} venda(s) · ${brl0(w.fat)} com ${brl0(w.invt)}`).join(' | ');
+  const tip=`ROAS acumulado ${nf2.format(r)}x em ${H.n} debriefing(s) (${brl0(H.acc.fat)} de faturamento com ${brl0(H.acc.invt)})${H.trend>0?' · SUBIU na última semana':H.trend<0?' · CAIU na última semana':''}${H.osc?' · OSCILA: foi bem numa semana e mal na outra':''} · ${wk}`;
+  if(r>TROPHY_MIN) return {t:'top',s:2,h:H,html:`<span class="top-b" title="TOP: ${esc(tip)}">🏆<small>${nf2.format(r)}x${arrow}</small></span>`};
+  const lastGood=H.trend>0&&H.last.roas>=TROPHY_MIN;   /* voltou a vender na última semana: não marcar foice, mostrar a subida */
+  if(H.acc.invt>=cutMin&&r<CUT_ROAS&&!lastGood&&!H.osc) return {t:'cut',s:0,h:H,html:`<span class="top-b cut" title="Foice: muito gasto e pouco retorno somando os debriefings (${brl0(cutMin)}+ investidos e ROAS abaixo de 0,8x). Não insistir. · ${esc(tip)}">${SICKLE}<small>${nf2.format(r)}x${arrow}</small></span>`};
+  if(H.trend||H.osc) return {t:'mid',s:1,h:H,html:`<span class="top-b mid" title="${esc(tip)}">${H.osc?'🔀':''}<small>${nf2.format(r)}x${arrow}</small></span>`};
   return null;
 }
 /* filtro da coluna TOP por tabela: all | top | cut */
@@ -617,7 +637,7 @@ function renderTopF(id){
   const el=document.getElementById('tf-'+id); if(!el) return;
   if(!debriefFor()){ el.innerHTML=''; return; }
   const cur=STATE.topF[id]||'all';
-  el.innerHTML=[['all','Todos'],['top','🏆 Só TOP'],['cut',SICKLE+' Só foice']].map(o=>`<button class="chip${cur===o[0]?' active':''}" data-v="${o[0]}">${o[1]}</button>`).join('');
+  el.innerHTML=[['all','Todos'],['top','🏆 Só TOP'],['cut',SICKLE+' Só foice'],['up','▲ Subiu'],['dn','▼ Caiu ou oscila']].map(o=>`<button class="chip${cur===o[0]?' active':''}" data-v="${o[0]}">${o[1]}</button>`).join('');
   el.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',ev=>{ ev.stopPropagation(); STATE.topF[id]=b.dataset.v; renderFunil(); }));
 }
 function hierTable(id,dim,key,nameFn,label,selSet){
@@ -628,11 +648,11 @@ function hierTable(id,dim,key,nameFn,label,selSet){
   ents.forEach(e=>{ const gl=(e.a.spG?G.g:0)+(e.a.spM?G.m:0); e.d.meta=gl?(e.a.spG+e.a.spM)/gl:null; e.d.share=totSp?e.d.gasto/totSp:null; });
   const plat=a=>a.pg&&a.pm?'<span class="pb g">G</span><span class="pb m">M</span>':(a.pm?'<span class="pb m">Meta</span>':'<span class="pb g">Google</span>');
   const hasTop=(dim==='C'||dim==='D')&&!!debriefFor();
-  const cols=(hasTop?[{key:'top',label:'TOP',type:'html',w:62,tip:'🏆 = ROAS acima de 1,2x no último debriefing · foice = muito gasto e pouco retorno (não insistir). Clique para ordenar; use os botões acima da tabela para filtrar.'}]:[]).concat([{key:'dim',label,type:'dim',big:true,w:dim==='A'?380:460},{key:'plat',label:'Plat.',type:'html',w:72},
+  const cols=(hasTop?[{key:'top',label:'TOP',type:'html',w:62,tip:'ROAS somando todos os debriefings do funil. 🏆 = acima de 1,2x · foice = muito gasto e pouco retorno (não insistir) · ▲/▼ = subiu/caiu na última semana. Passe o mouse para ver semana a semana.'}]:[]).concat([{key:'dim',label,type:'dim',big:true,w:dim==='A'?380:460},{key:'plat',label:'Plat.',type:'html',w:72},
     {key:'sig',label:'Sinal',type:'html',w:124,tip:'CPL ≤ 0,8× a mediana da tabela = Acelerar · ≥ 1,35× = Revisar · senão Manter (mínimo 3 leads).'}]).concat(METRIC_COLS);
   let tr=ents.map(e=>{ const s=signal(e.a,e.d,med), tb=hasTop?topBadge(dim==='C'?'c':'a',nameFn(e.k),e.a):null;
-    return {k:e.k, tb:tb?tb.t:'', sort:{plat:e.a.pm?'m':'g', sig:String(s.o), top:tb?tb.s:1}, cells:Object.assign({top:tb?tb.html:'', dim:nameFn(e.k), plat:plat(e.a), sig:`<span class="sig ${s.c}">${s.t}</span>`}, metricCells(e.d))}; });
-  if(hasTop){ renderTopF(id); const tf=STATE.topF[id]||'all'; if(tf!=='all') tr=tr.filter(r=>r.tb===tf); }
+    return {k:e.k, tb:tb?tb.t:'', tr:tb&&tb.h?tb.h.trend:0, osc:!!(tb&&tb.h&&tb.h.osc), sort:{plat:e.a.pm?'m':'g', sig:String(s.o), top:tb?tb.s:1}, cells:Object.assign({top:tb?tb.html:'', dim:nameFn(e.k), plat:plat(e.a), sig:`<span class="sig ${s.c}">${s.t}</span>`}, metricCells(e.d))}; });
+  if(hasTop){ renderTopF(id); const tf=STATE.topF[id]||'all'; if(tf==='dn') tr=tr.filter(r=>r.tr<0||r.osc); else if(tf==='up') tr=tr.filter(r=>r.tr>0); else if(tf!=='all') tr=tr.filter(r=>r.tb===tf); }
   if(!STATE.sort[id]) tr.sort((x,y)=>(y.cells.gasto||0)-(x.cells.gasto||0));
   const t=totals(rows), td=derive(t); td.share=totSp?1:null; const glT=(STATE.plat!=='m'?G.g:0)+(STATE.plat!=='g'?G.m:0); td.meta=glT?(t.spG+t.spM)/glT:null;
   renderTable({id,cols,rows:tr,total:Object.assign({top:'',dim:'Total Geral',plat:'',sig:''},metricCells(td)),selSet,
@@ -833,7 +853,7 @@ window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(PA
 /* ---------------- API p/ a Central de KPIs (kpi.js) ---------------- */
 window.FUNIL_API={
   get FK(){return FK;}, get GRAIN(){return GRAIN;}, get TODAY(){return TODAY;}, get DMIN(){return DMIN;}, get METAS(){return METAS;},
-  D, FUNNELS, newB, add, derive, totals, aggBy, mf, planOf, weekOf, weekStart, addDays, ndays, brdate, nameC, nameS, nameA, topBadge, debriefFor, nkey,
+  D, FUNNELS, newB, add, derive, totals, aggBy, mf, planOf, weekOf, weekStart, addDays, ndays, brdate, nameC, nameS, nameA, topBadge, debriefFor, debriefsFor, debHist, nkey,
   setFunnel(k){ window.KPI_FK=k; if(FK!==k){ useFunnel(k); } },
   fmt:{brl,brl0,pct,pct1,intf,nf2,esc}
 };

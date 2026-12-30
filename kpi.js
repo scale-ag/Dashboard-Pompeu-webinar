@@ -72,16 +72,17 @@ function geoAgg(f,t){
   return out;
 }
 /* ROAS e lucro por local estimados com o debriefing: faturamento e gasto de cada criativo rateados pelos leads de cada local na captação */
+/* ROAS/lucro por local somando TODOS os debriefings do funil (cada semana com a sua janela de captação) */
 function geoDebrief(){
-  const a=A(), DB=a.debriefFor(); if(!DB||!DB.capFrom) return null;
-  const G=geoIdx(DB.key==='ter'?'live':'seg2'), byAd={};
-  Object.keys(G).forEach(k=>{ const p=k.split('|'); if(p[0]<DB.capFrom||p[0]>DB.capTo) return;
-    const ak=p[1]+'|'+a.nkey(a.nameA(+p[3])), o=byAd[ak]||(byAd[ak]={tot:0,loc:{}});
-    Object.keys(G[k].loc).forEach(l=>{ o.loc[l]=(o.loc[l]||0)+G[k].loc[l]; o.tot+=G[k].loc[l]; }); });
+  const a=A(), L=(a.debriefsFor?a.debriefsFor():[a.debriefFor()]).filter(x=>x&&x.capFrom); if(!L.length) return null;
   const out={};
-  (DB.ads||[]).forEach(x=>{ const o=byAd[(x.plat==='Meta'?'m':'g')+'|'+a.nkey(x.full)]; if(!o||!o.tot) return;
-    Object.keys(o.loc).forEach(l=>{ const sh=o.loc[l]/o.tot, y=out[l]||(out[l]={fat:0,sp:0,v:0}); y.fat+=(x.fat||0)*sh; y.sp+=(x.invt||0)*sh; y.v+=(x.vendas||0)*sh; }); });
-  return {DB,out};
+  L.forEach(DB=>{ const G=geoIdx((DB.fk||DB.key)==='ter'?'live':'seg2'), byAd={};
+    Object.keys(G).forEach(kk=>{ const p=kk.split('|'); if(p[0]<DB.capFrom||p[0]>DB.capTo) return;
+      const ak=p[1]+'|'+a.nkey(a.nameA(+p[3])), o=byAd[ak]||(byAd[ak]={tot:0,loc:{}});
+      Object.keys(G[kk].loc).forEach(l=>{ o.loc[l]=(o.loc[l]||0)+G[kk].loc[l]; o.tot+=G[kk].loc[l]; }); });
+    (DB.ads||[]).forEach(x=>{ const o=byAd[(x.plat==='Meta'?'m':'g')+'|'+a.nkey(x.full)]; if(!o||!o.tot) return;
+      Object.keys(o.loc).forEach(l=>{ const sh=o.loc[l]/o.tot, y=out[l]||(out[l]={fat:0,sp:0,v:0}); y.fat+=(x.fat||0)*sh; y.sp+=(x.invt||0)*sh; y.v+=(x.vendas||0)*sh; }); }); });
+  return {DB:L[0],L,out};
 }
 
 /* ---------- quadros ---------- */
@@ -145,9 +146,9 @@ function cardMetaInv(){
     <div class="kms">${['hoje','ontem','3d','sem'].map(line).join('')}</div>`);
 }
 
-function debAd(name){ const a=A(), DB=a.debriefFor(); if(!DB) return null; const nk=a.nkey(name);
-  const hits=(DB.ads||[]).filter(x=>a.nkey(x.full)===nk); if(!hits.length) return null;
-  const fat=hits.reduce((s,x)=>s+(x.fat||0),0), inv=hits.reduce((s,x)=>s+(x.invt||0),0); return inv?{roas:fat/inv,fat,inv}:null; }
+/* ROAS do criativo somando todos os debriefings do funil + tendência da última semana */
+function debAd(name,x){ const a=A(); if(!a.debHist) return null; const H=a.debHist('a',name,x); if(!H||!H.acc.invt) return null;
+  return {roas:H.acc.roas,fat:H.acc.fat,inv:H.acc.invt,trend:H.trend,osc:H.osc,weeks:H.weeks}; }
 /* ---------- melhores campanhas / criativos (por CPL) ---------- */
 function bestTables(){
   const a=A(), P=periods()[S.per], rows=rowsIn(P.f,P.t), W=periods().sem;
@@ -168,17 +169,17 @@ function bestTables(){
   ads.forEach(e=>{ const an=a.nameA(e.k), b=a.topBadge('a',an,e.x);
     const byC=Object.entries(a.aggBy(rows.filter(r=>r.a===e.k),'c')).map(([k,x])=>({k:+k,d:a.derive(x)})).filter(c=>c.d.ld>=2).sort((p,q)=>p.d.cpl-q.d.cpl);
     const bc=byC[0], wa=wkA[String(e.k)]?a.derive(wkA[String(e.k)]):null;
-    const dr=debAd(an), rc=!dr?'':dr.roas>1.2?'k-good':dr.roas<0.8?'k-bad':'k-warn';
+    const dr=debAd(an,e.x), rc=!dr?'':dr.roas>1.2?'k-good':dr.roas<0.8?'k-bad':'k-warn';
     right+=`<tr><td class="kt-top">${b?b.html:''}</td><td class="kt-n">${esc(an)}${bc?`<small>Melhor campanha: ${esc(a.nameC(bc.k))} · CPL ${F.brl(bc.d.cpl)}${byC.length>1?` · em ${byC.length} campanhas`:''}</small>`:''}</td>
-      <td class="${rc}" title="${dr?'Debriefing: '+F.brl0(dr.fat)+' de faturamento com '+F.brl0(dr.inv)+' investidos':'criativo não aparece no debriefing'}">${dr?F.nf2.format(dr.roas)+'x':'-'}</td><td class="${cplCls(e.d.cpl)}">${F.brl(e.d.cpl)}</td><td>${F.intf(e.d.ld)}</td><td>${wa?F.brl0(wa.gasto):'-'}</td></tr>`; });
+      <td class="${rc}" title="${dr?'Somando os debriefings: '+F.brl0(dr.fat)+' de faturamento com '+F.brl0(dr.inv)+' investidos · '+dr.weeks.map(w=>w.DB.tab+': '+(w.roas!=null?F.nf2.format(w.roas)+'x':'sem gasto')).join(' · ')+(dr.osc?' · oscila entre as semanas':''):'criativo não aparece nos debriefings'}">${dr?F.nf2.format(dr.roas)+'x'+(dr.trend>0?' <b class="k-good">▲</b>':dr.trend<0?' <b class="k-bad">▼</b>':''):'-'}</td><td class="${cplCls(e.d.cpl)}">${F.brl(e.d.cpl)}</td><td>${F.intf(e.d.ld)}</td><td>${wa?F.brl0(wa.gasto):'-'}</td></tr>`; });
   const DB=a.debriefFor();
   return `<section class="kq kq-wide"><i class="kq-bar"></i><i class="kq-hatch"></i>
     <div class="kq-t">Melhores campanhas · conjuntos · criativos <span class="kq-badge">por CPL · ${esc(P.l)}</span>${perBtns('kb')}</div>
     <div class="kbest">
       <div><h4>Melhores campanhas e seus conjuntos e criativos</h4><div class="kt-w"><table class="kt"><thead><tr><th>TOP</th><th class="kt-n">Campanha › conjunto › criativo</th><th>Gasto</th><th>Leads</th><th>CPL</th></tr></thead><tbody>${left||'<tr><td colspan="5" class="kt-e">Sem volume suficiente no período</td></tr>'}</tbody></table></div></div>
-      <div><h4>Melhores criativos isolados</h4><div class="kt-w"><table class="kt"><thead><tr><th>TOP</th><th class="kt-n">Criativo · melhor campanha</th><th>ROAS deb.</th><th>CPL</th><th>Leads</th><th>Invest. semana WBN</th></tr></thead><tbody>${right||'<tr><td colspan="6" class="kt-e">Sem volume suficiente no período</td></tr>'}</tbody></table></div></div>
+      <div><h4>Melhores criativos isolados</h4><div class="kt-w"><table class="kt"><thead><tr><th>TOP</th><th class="kt-n">Criativo · melhor campanha</th><th title="ROAS somando todos os debriefings do funil · ▲/▼ = subiu/caiu na última semana">ROAS deb.</th><th>CPL</th><th>Leads</th><th>Invest. semana WBN</th></tr></thead><tbody>${right||'<tr><td colspan="6" class="kt-e">Sem volume suficiente no período</td></tr>'}</tbody></table></div></div>
     </div>
-    <p class="kfoot">Ordenado pelo menor CPL (mínimo de ${minC} leads por campanha e ${minA} por criativo). TOP = ROAS do debriefing${DB?' '+esc(DB.titulo):''}: 🏆 acima de 1,2x, foice = muito gasto e pouco retorno. O número embaixo do ícone é o ROAS.</p>
+    <p class="kfoot">Ordenado pelo menor CPL (mínimo de ${minC} leads por campanha e ${minA} por criativo). TOP = ROAS somando todos os debriefings do funil: 🏆 acima de 1,2x, foice = muito gasto e pouco retorno. Embaixo do ícone: ROAS acumulado e ▲/▼ se subiu ou caiu na última semana.</p>
   </section>`;
 }
 function perBtns(id){ const P=periods(); return `<span class="kper" data-g="${id}">${PER_ORDER.map(k=>`<button class="${k===S.per?'on':''}" data-p="${k}">${esc(P[k].s||P[k].l)}</button>`).join('')}</span>`; }
@@ -260,7 +261,7 @@ function openGeo(loc){
       <div><span>CPL*</span><b class="${cplCls(p.ld?p.sp/p.ld:null)}">${F.brl(p.ld?p.sp/p.ld:null)}</b></div>
       <div><span>ROAS debriefing</span><b class="${!ok(roas)?'':roas>=1.2?'k-good':roas>=0.8?'k-warn':'k-bad'}">${ok(roas)?F.nf2.format(roas)+'x':'-'}</b></div>
       <div class="kg-w"><span>Lucro no debriefing</span><b class="${!ok(luc)?'':luc>=0?'k-good':'k-bad'}">${ok(luc)?F.brl0(luc):'-'}</b>${x?`<small>${F.brl0(x.fat)} de faturamento · ~${F.nf2.format(x.v)} vendas</small>`:''}</div></div>
-    <p class="kg-n">* Investimento estimado: o gasto de cada anúncio no dia é dividido pelos leads de cada local (o Meta e o Google não separam gasto por estado). ROAS e lucro: faturamento e gasto de cada criativo no debriefing${dbr?' '+esc(dbr.DB.titulo):''}, divididos pelos leads de cada local na captação.</p>`;
+    <p class="kg-n">* Investimento estimado: o gasto de cada anúncio no dia é dividido pelos leads de cada local (o Meta e o Google não separam gasto por estado). ROAS e lucro: faturamento e gasto de cada criativo somando os debriefings do funil${dbr?' ('+dbr.L.map(x=>esc(x.tab)).join(', ')+')':''}, divididos pelos leads de cada local na captação.</p>`;
   pn.hidden=false;
   pn.querySelector('.kg-x').addEventListener('click',()=>{ S.open=null; pn.hidden=true; GL.resumeAt=performance.now()+800; });
 }
