@@ -1,4 +1,4 @@
-/* Aba Debriefing (23/12): qual campanha e qual criativo de cada canal trouxe mais ROAS no webinar de terça.
+/* Aba Debriefing (23/12; terça trocada pelo debriefing de 29/12 em 30/12): qual campanha e qual criativo de cada canal trouxe mais ROAS no webinar de terça.
    Dados = window.DEBRIEF (debrief-data.js), snapshot agregado do debriefing enviado pelo cliente. */
 (function(){
 'use strict';
@@ -49,26 +49,30 @@ function channel(DB,plat,color){
 const INSIGHTS={};
 INSIGHTS.ter=`
 <div class="db-ins">
-  <div class="db-ic db-key"><b>O ponto principal:</b> lead barato não é lead que compra. O Meta trouxe leads a <b>R$ 4,27</b>, mas só <b>0,6%</b> compraram (ROAS 0,65x). O Google custou <b>R$ 7,59</b> por lead, mas <b>2,1%</b> compraram (ROAS 1,10x). Cada lead do Google vale cerca de 3x um lead do Meta. Para escalar barato, o caminho é baixar o CPL <b>dos criativos que já vendem</b>, e não colocar verba em criativo de CPL baixo que não vende.</div>
+  <div class="db-ic db-key"><b>O ponto principal:</b> o webinar de 29/12 pagou a mídia. O pago fez <b>1,24x</b> (R$ 131 mil de faturamento com R$ 106 mil investidos, 308 vendas, CPA de R$ 343), contra 0,99x na semana anterior. O <b>Google segue sendo o motor</b>: fez 1,30x, 273 vendas e 2,3% dos leads compraram. O <b>Meta melhorou</b> (de 0,65x para 0,89x), mas ainda não se paga. A regra continua a mesma: lead barato só vale se compra. O CPL do Meta é R$ 5,88 e o do Google é R$ 7,61, mas o lead do Google converte 1,7x mais.</div>
   <div class="db-cols">
     <div class="db-ic"><h5><span class="dot" style="background:var(--goog,#4285f4)"></span>Google: o que fazer</h5><ol>
-      <li><b>Escalar o AD 393 (h1 imposto de renda terça 20h).</b> Fez 106 vendas e ROAS 1,67x com R$ 27 mil, e é o criativo que sustenta o canal. Leve ele para as campanhas que hoje rodam o AD_NOVO_NUBANK_V1.</li>
-      <li><b>Cortar ou reduzir o AD_NOVO_NUBANK_V1.</b> Levou R$ 52 mil (o maior gasto) e fez ROAS 0,79x. Passar metade dessa verba (uns R$ 26 mil) para o AD 393 pode render perto de R$ 20 mil a mais de faturamento por semana, se o ROAS dele se segurar com mais verba. Ao escalar ele costuma cair um pouco.</li>
-      <li><b>Priorizar a campanha 19-10 TOP_ADS_CA01</b> (ROAS 1,35x, 86 vendas). A 06-11 V3 (0,93x) e a 08-12 LP_31 (0,73x) gastaram R$ 34 mil juntas com retorno pior. Mova verba delas para a 19-10 e para a 16-12 TOP_ADS_16DEZ_Y (1,41x).</li>
-      <li><b>Testar mais o AD 726 (natal aula única 500 a 1000 por mês) e o AD 456 (500 1000 IR).</b> O 726 teve CPL R$ 5,17 e ROAS 3,55x (3 vendas), mas com só R$ 372 investidos, então suba aos poucos. O 456 fez 1,24x e converte 3,4% dos leads, e o CPL de R$ 10 é o que falta baixar: teste ele na LP26, que é onde o AD 393 roda.</li>
+      <li><b>Manter o AD 393 (h1 imposto de renda terça 20h) como base.</b> Levou R$ 41 mil, fez 125 vendas e 1,43x. É o criativo que mais fatura na dash inteira.</li>
+      <li><b>Não cortar mais o AD_NOVO_NUBANK_V1.</b> Na semana passada ele fez 0,79x, nesta fez <b>1,29x</b> com R$ 32 mil e 103 vendas. Os dois juntos (393 + Nubank) são 81% do Google e os dois se pagaram. Mantenha a divisão atual.</li>
+      <li><b>Colocar mais verba nas campanhas 06-11 V3 (1,58x) e 11-11 V3 (1,45x)</b>, que somaram R$ 28 mil, e na 19-10 TOP_ADS (1,35x, R$ 23 mil, 74 vendas). A 16-12 TOP_ADS sem hashes (1,05x, R$ 8 mil) é a que tem menos folga.</li>
+      <li><b>Reduzir o AD 456 (500 1000 IR).</b> Caiu para 0,87x com R$ 7,2 mil e CPL de R$ 9,44. A campanha 16-12 AD456 fez 0,52x.</li>
+      <li><b>Cortar o que não vendeu:</b> AD 695 banco animado (R$ 805 nas duas versões, 0 vendas), a 08-12 LP_31GITHUB (0,42x), a 23-12 TESTE_ADS (0,18x) e o AD 730 (0,78x com R$ 1,8 mil).</li>
+      <li><b>Testar com mais verba:</b> o AD 710 no Google (3,75x, 5 vendas com R$ 367) e o AD 663 cta terça (2,45x, CPL R$ 5,07). São criativos do Meta que deram certo no YouTube. Suba aos poucos.</li>
     </ol></div>
     <div class="db-ic"><h5><span class="dot" style="background:var(--meta,#a855f7)"></span>Meta: o que fazer</h5><ol>
-      <li><b>Escalar o AD 710 e o AD 709 (por isso brasileiro não vai pra frente 2, sem e com tarja).</b> São os únicos do Meta acima de 2x (2,86x e 2,31x), com CPL de R$ 4,80 e conversão de 2 a 2,6%, igual ao Google. Monte uma campanha só com eles e faça novas variações desse mesmo roteiro.</li>
-      <li><b>Pausar os criativos de lead barato que não vendem:</b> AD 706 (R$ 5,6 mil, 0,32x), AD 686 (0,49x), AD 705 (0,52x) e AD 452 (0,53x). Juntos levaram R$ 16,8 mil, quase 60% do Meta, e trouxeram 19 vendas.</li>
-      <li><b>Manter o AD 457 e o AD 679</b> (hook 457, cerca de 1x) como base, sem escalar.</li>
-      <li><b>Testar o roteiro do AD 393 do Google no Meta.</b> A mensagem "imposto de renda, terça 20h" é a que mais vende no Google e ainda não roda no Meta. Ela pode trazer o lead mais qualificado que falta lá.</li>
+      <li><b>Cuidado: os campeões do Meta trocaram de lugar.</b> O AD 710 fez 2,86x na semana passada e 0,76x agora (R$ 4 mil). O AD 709 caiu para 0,31x. O AD 706 e o AD 705 foram de cerca de 0,5x para 4,17x e 1,50x. A família "por isso brasil não vai pra frente" (705, 706, 709 e 710) fechou em <b>~0,97x</b> somada. O roteiro empata, e o vencedor de cada semana muda.</li>
+      <li><b>Por isso, rodar o roteiro inteiro numa campanha só</b> (705, 706, 709 e 710) e deixar o Meta distribuir. Evite apostar a verba num único criativo da família.</li>
+      <li><b>Manter a TOP_ADS_03 ABO 12-12</b> (1,01x, R$ 7,9 mil, 21 vendas), que é a única grande que se pagou.</li>
+      <li><b>Escalar devagar os natal aula única que venderam:</b> AD 727 "500 em 4 partes" (2,07x, CPL R$ 5,32) e AD 729 "500 e imposto de renda" (1,35x).</li>
+      <li><b>Pausar:</b> a TESTE DE CRIATIVOS 24-12 (0,48x, R$ 1,9 mil), a MC TOP_ADS_ROAS (0,67x), o AD 739 gerente calado (0,52x), o AD 733 conta do INSS, o AD 748 e o AD 728 (R$ 1,4 mil juntos e nenhuma venda).</li>
     </ol></div>
   </div>
   <div class="db-ic"><h5>Como escalar sem perder o CPL</h5><ul>
-    <li>Suba a verba dos vencedores em <b>20 a 30% por dia</b>, e não de uma vez. Isso evita reiniciar o aprendizado e explodir o CPL.</li>
-    <li>Para escalar, olhe <b>custo por venda (CPA)</b> e ROAS, não só o CPL. Hoje o CPA do Google é R$ 360 e o do Meta é R$ 674.</li>
-    <li>Vários vencedores têm poucas vendas (o AD 710 tem 4, o AD 726 tem 3). Escale e confira de novo no próximo debriefing antes de colocar a maior parte da verba neles.</li>
-    <li>Crie variações dos dois roteiros campeões ("imposto de renda terça 20h" e "brasileiro não vai pra frente 2"): novos hooks, versões com e sem tarja e outros formatos. Assim a mensagem que vende ganha volume com CPL baixo.</li>
+    <li>Na S13 (meta de R$ 100 mil), deixe a maior parte no Google, como nesta semana (86%). Foi essa divisão que levou o pago a 1,24x.</li>
+    <li>Suba a verba dos vencedores em <b>20 a 30% por dia</b>, sem saltos, para não reiniciar o aprendizado.</li>
+    <li>Olhe o <b>CPA</b>, não só o CPL: R$ 332 no Google contra R$ 431 no Meta.</li>
+    <li>O roteiro "imposto de renda" vende nos dois canais (AD 393 no Google e AD 729 no Meta). Faça novas variações dele para o Meta, que é onde falta um criativo que se pague com volume.</li>
+    <li>Vários troféus vêm de 1 a 5 vendas. Antes de colocar a maior parte da verba neles, confirme no próximo debriefing.</li>
   </ul></div>
 </div>`;
 
