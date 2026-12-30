@@ -78,5 +78,8 @@ window.METAS_SEGUNDA = [
   // S2 (tag SEG-2 virou seg 21/12): meta R$ 10 mil até a aula de seg 28/12 (19h30), plano por dia do cliente 24/12 (ter 22/12 = gasto real; sex 25/12 feriado).
   //   O funil.js e a aba Metas & Plano replanejam sozinhos de hoje em diante (total por plataforma fixo).
   { key: 'g2', label: 'Segunda S2', from: '2026-12-22', to: '2026-12-28', de: 'ter 22/12', ate: 'seg 28/12 (até a aula)', goal: 10000,
-    plan: [[219, 1377], [470, 580], [525, 645], [575, 705], [685, 835], [785, 965], [734, 900]], planNote: 'meta R$ 10 mil · plano do cliente 24/12 (sex 25/12 feriado)' }
+    plan: [[219, 1377], [470, 580], [525, 645], [575, 705], [685, 835], [785, 965], [734, 900]], planNote: 'meta R$ 10 mil · plano do cliente 24/12 (sex 25/12 feriado)' },
+  // S3 (tag SEG-3 virou seg 28/12): meta R$ 7 mil até a aula de seg 04/01. Pace diário do cliente ainda não veio -> sem plano por dia.
+  { key: 'g3', label: 'Segunda S3', from: '2026-12-29', to: '2027-01-04', de: 'ter 29/12', ate: 'seg 04/01 (até a aula)', goal: 7000,
+    planNote: 'meta R$ 7 mil · pace diário do cliente ainda não enviado' }
 ];
