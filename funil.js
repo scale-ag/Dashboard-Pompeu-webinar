@@ -51,11 +51,42 @@ const ndays=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/
 let DMIN=null, DMAX=null, TODAY=null;
 Object.values(FUNNELS).forEach(F=>F.grain.forEach(r=>{ if(r.d&&(!TODAY||r.d>TODAY)) TODAY=r.d; }));
 TODAY=TODAY||dstr(new Date());
+/* 30/12: UTM trocada. Quando um anúncio tem leads numa campanha onde ele NÃO tem gasto nenhum (a utm_campaign do
+   anúncio aponta pra outra campanha, ex. AD_690 roda na 11-11 3ADS_B/B1 mas a UTM diz 06-11 V3), os leads vão para as
+   campanhas/conjuntos onde o MESMO anúncio gastou naquele dia (proporcional ao gasto; sem gasto no dia, usa até 7 dias
+   em volta). Linhas movidas ficam com r.fix=1 e a contagem em UTM_FIX. */
+const UTM_FIX={};
+function fixUtm(k,G){
+  if(!G||G._fixed) return; G._fixed=true;
+  const spPCA={}, byPA={};
+  G.forEach(r=>{ const k1=r.p+'|'+r.c+'|'+r.a; spPCA[k1]=(spPCA[k1]||0)+(r.sp||0);
+    if(r.sp>0){ const k2=r.p+'|'+r.a; (byPA[k2]=byPA[k2]||[]).push(r); } });
+  let moved=0; const det={}; const add=[];
+  G.forEach(r=>{ if(!r.ld||r.p==='o'||spPCA[r.p+'|'+r.c+'|'+r.a]>0) return;
+    const T=byPA[r.p+'|'+r.a]; if(!T) return;
+    let tg=[]; const dd=x=>Math.abs(new Date(x.d+'T00:00:00')-new Date(r.d+'T00:00:00'))/864e5;
+    for(let w=0;w<=7&&!tg.length;w++) tg=T.filter(x=>dd(x)<=w&&x.c!==r.c);
+    if(!tg.length) return;
+    const tot=tg.reduce((s,x)=>s+x.sp,0); let left=r.ld;
+    const parts=tg.map(x=>({x,q:r.ld*x.sp/tot})).sort((a,b)=>(b.q%1)-(a.q%1));
+    parts.forEach(o=>o.n=Math.floor(o.q)); let rest=r.ld-parts.reduce((s,o)=>s+o.n,0); parts.forEach(o=>{ if(rest>0){ o.n++; rest--; } });
+    parts.forEach(o=>{ if(!o.n) return; add.push({d:r.d,p:r.p,c:o.x.c,s:o.x.s,cs:o.x.c+'.'+o.x.s,a:r.a,sp:0,im:0,ck:0,lp:0,ld:o.n,fix:1}); left-=o.n; });
+    const key=nameA(r.a)+' → UTM "'+nameC(r.c)+'"'; det[key]=(det[key]||0)+r.ld; moved+=r.ld; r.ld=0; r.fixFrom=1; });
+  add.forEach(x=>G.push(x));
+  UTM_FIX[k]={moved,det};
+}
+/* 30/12: conjunto = campanha + conjunto (r.cs). No Google todo conjunto se chama "40_ANOS" e no Meta o mesmo nome de
+   conjunto aparece em mais de uma campanha -> agrupar só pelo nome juntava 28 campanhas numa linha e, ao clicar,
+   os criativos de outras campanhas apareciam dentro do conjunto errado. */
 function useFunnel(k){ FK=k; const F=FUNNELS[k]; GRAIN=F.grain; METAS=F.metas; DMIN=null; DMAX=null;
+  GRAIN.forEach(r=>{ if(r.cs==null) r.cs=r.c+'.'+r.s; });
   GRAIN.forEach(r=>{ if(!r.d) return; if(!DMIN||r.d<DMIN) DMIN=r.d; if(!DMAX||r.d>DMAX) DMAX=r.d; });
   if(!DMIN){ DMIN=TODAY; DMAX=TODAY; } }
 useFunnel('ter');
 const nameC=i=>NM.c[i]||('#'+i), nameS=i=>NM.s[i]||('#'+i), nameA=i=>NM.a[i]||('#'+i);
+const shortCamp=n=>String(n).replace(/^WBN-DIARIO_2026_E0-ONG_ALL_P4-FRIO_YT_/,'').replace(/^WBN-DIARIO \| E\d-[A-Z]+ \| (ALL \| )?P\d-FRIO \| [A-Z]+ \| /,'');
+const nameCS=k=>{ const p=String(k).split('.'); return nameS(+p[1])+'  ·  campanha: '+shortCamp(nameC(+p[0])); };
+Object.keys(FUNNELS).forEach(k=>fixUtm(k,FUNNELS[k].grain));   /* depois de nameC/nameA (usados no detalhe) */
 /* semana do webinar: quarta → terça */
 function weekStart(ds){ const dt=new Date(ds+'T00:00:00'); const back=(dt.getDay()-FUNNELS[FK].ws+7)%7; return addDays(ds,-back); }
 
@@ -111,7 +142,7 @@ const platOk=r=>(STATE.plat==='all'||r.p===STATE.plat)&&(STATE.temp==='all'||tem
 function scope(ex, rows){
   let f=(rows||GRAIN).filter(platOk);
   if(ex!=='C'&&STATE.selC.size) f=f.filter(r=>STATE.selC.has(String(r.c)));
-  if(ex!=='A'&&STATE.selA.size) f=f.filter(r=>STATE.selA.has(String(r.s)));
+  if(ex!=='A'&&STATE.selA.size) f=f.filter(r=>STATE.selA.has(String(r.cs)));
   if(ex!=='D'&&STATE.selAd.size) f=f.filter(r=>STATE.selAd.has(String(r.a)));
   return f;
 }
@@ -282,7 +313,7 @@ function cplDimChart(id,rows,key,nameFn){
   destroy(id); const el=document.getElementById(id); if(!el||!hasChart()) return;
   const spT={}; rows.forEach(r=>{ spT[r[key]]=(spT[r[key]]||0)+(r.sp||0)*(r.p==='m'?mf():1); });
   let items=Object.keys(spT).sort((a,b)=>spT[b]-spT[a]);
-  const sel={c:STATE.selC,s:STATE.selA,a:STATE.selAd}[key];
+  const sel={c:STATE.selC,s:STATE.selA,cs:STATE.selA,a:STATE.selAd}[key];
   if(sel&&sel.size) items=items.filter(k=>sel.has(String(k)));
   items=items.slice(0,6);
   const days=[...new Set(rows.map(r=>r.d).filter(Boolean))].sort();
@@ -469,7 +500,7 @@ function renderFilterBar(){
   const chips=[];
   const add=(lab,set,nameFn,k)=>set.forEach(v=>chips.push(`<span class="fchip"><em>${lab}</em>${esc(nameFn(v))}<button data-fk="${k}" data-fv="${encodeURIComponent(v)}" title="Remover">✕</button></span>`));
   if(isFunnelPage(STATE.page)){
-    add('Campanha',STATE.selC,nameC,'C'); add('Conjunto',STATE.selA,nameS,'A'); add('Anúncio',STATE.selAd,nameA,'D');
+    add('Campanha',STATE.selC,nameC,'C'); add('Conjunto',STATE.selA,nameCS,'A'); add('Anúncio',STATE.selAd,nameA,'D');
     if(STATE.selDays.size) chips.push(`<span class="fchip"><em>Dias</em>${[...STATE.selDays].sort().map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')}<button data-fk="T" title="Remover">✕</button></span>`);
     if(STATE.temp!=='all') chips.push(`<span class="fchip"><em>Temperatura</em>${STATE.temp==='q'?'Quente':'Frio'}<button data-fk="Q" title="Remover">✕</button></span>`);
     if(STATE.plat!=='all') chips.push(`<span class="fchip"><em>Plataforma</em>${STATE.plat==='g'?'Google':'Meta'}<button data-fk="P" title="Remover">✕</button></span>`);
@@ -584,10 +615,10 @@ function renderFunil(){
     onSelect:(k,e)=>{ toggleSet(STATE.selDays,k,e&&(e.ctrlKey||e.metaKey)); syncDateInputs(); renderAll(); }});
 
   hierTable('tCamp','C','c',nameC,'Campanha',STATE.selC);
-  hierTable('tAdset','A','s',nameS,'Conjunto / Grupo',STATE.selA);
+  hierTable('tAdset','A','cs',nameCS,'Conjunto / Grupo · campanha',STATE.selA);
   hierTable('tAd','D','a',nameA,'Anúncio',STATE.selAd);
   cplDimChart('chCamp',active('C'),'c',nameC);
-  cplDimChart('chAdset',active('A'),'s',nameS);
+  cplDimChart('chAdset',active('A'),'cs',nameCS);
   cplDimChart('chAd',active('D'),'a',nameA);
 }
 /* Coluna TOP (23/12; 30/12 usa o HISTÓRICO de debriefings de cada funil, debrief-data.js):
@@ -855,7 +886,7 @@ window.FUNIL_API={
   get FK(){return FK;}, get GRAIN(){return GRAIN;}, get TODAY(){return TODAY;}, get DMIN(){return DMIN;}, get METAS(){return METAS;},
   D, FUNNELS, newB, add, derive, totals, aggBy, mf, planOf, weekOf, weekStart, addDays, ndays, brdate, nameC, nameS, nameA, topBadge, debriefFor, debriefsFor, debHist, nkey,
   setFunnel(k){ window.KPI_FK=k; if(FK!==k){ useFunnel(k); } },
-  fmt:{brl,brl0,pct,pct1,intf,nf2,esc}
+  UTM_FIX, fmt:{brl,brl0,pct,pct1,intf,nf2,esc}
 };
 
 /* ---------------- boot ---------------- */
