@@ -60,10 +60,13 @@ window.METAS_TERCA = [
     //   (~G 4.602 / M 1.130, rateado pelo gasto do dado) + resto do dia (G 3.400 / M 600). Sex 25/12 = feriado.
     { key: 's12', label: 'Webinar S12', from: '2026-12-23', to: '2026-12-29', de: 'qua 23/12', ate: 'ter 29/12 (até a aula)', goal: 100000,
       plan: [[18945, 1659], [8002, 1730], [3400, 600], [13600, 2400], [15045, 2655], [16575, 2925], [10594, 1869]], planNote: 'meta R$ 100 mil · plano reajustado pelo cliente 24/12 (sex 25/12 feriado)' },
-    // S13 (qua 30/12 → ter 05/01, tag virou 30/12; cliente deve chamar de "semanal 14"): meta R$100k. Pace diário do cliente ainda não veio
-    //   -> sem plano por dia (a dash mostra quanto precisa por dia até o fim). Quando o pace chegar: colocar plan + planNote.
-    { key: 's13', label: 'Webinar S13', from: '2026-12-30', to: '2027-01-05', de: 'qua 30/12', ate: 'ter 05/01 (até a aula)', goal: 100000,
-      planNote: 'meta R$ 100 mil · pace diário do cliente ainda não enviado' }
+    // S13 (qua 30/12 → ter 05/01, aula 05/01 19h30; tag virou 30/12). 31/12: meta TOTAL da semana = R$ 137.487 (usuário:
+    //   "a meta total é essa de 137487", "adaptar ao que já temos e aplicar o pace diário"). Divisão G 123.738 / M 13.749 (c/ imposto),
+    //   igual ao pace do cliente. Qua 30/12 = gasto real (G 12.660 / M 2.485). O resto de cada plataforma foi distribuído nos
+    //   dias 31/12–05/01 no PESO do pace do cliente (G 12.600/11.700/22.950/27.900/31.950/16.638 · M 1.400/1.300/2.550/3.100/3.550/1.849).
+    //   O replan automático segue ajustando de hoje em diante.
+    { key: 's13', label: 'Webinar S13', from: '2026-12-30', to: '2027-01-05', de: 'qua 30/12', ate: 'ter 05/01 (até a aula)', goal: 137487,
+      plan: [[12660, 2485], [11311, 1147], [10503, 1065], [20602, 2089], [25045, 2540], [28681, 2908], [14936, 1515]], planNote: 'meta R$ 137.487 · pace diário do cliente 30/12 aplicado sobre o que já foi investido (qui 31/12 réveillon, sex 01/01 feriado)' }
   ];
 
 /* =====================================================================
